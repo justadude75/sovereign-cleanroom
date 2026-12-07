@@ -123,7 +123,7 @@ Start at the stage that matches your role:
 | **1. Discover** | CISOs, Data Officers, Architects | [`docs/PRODUCT_EXPLAINER.md`](docs/PRODUCT_EXPLAINER.md) · [`wiki/Home.md`](wiki/Home.md) |
 | **2. Evaluate Trust Model** | Security Engineers, Cryptographers | [`wiki/01-Architecture-and-Trust-Boundaries.md`](wiki/01-Architecture-and-Trust-Boundaries.md) · [`docs/CRYPTOGRAPHY.md`](docs/CRYPTOGRAPHY.md) · [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md) |
 | **3. Deploy & Maintain** | Platform SREs, DevOps Engineers | [`docs/ONBOARDING.md`](docs/ONBOARDING.md) · [`wiki/02-Deployment-and-Maintenance-Guide.md`](wiki/02-Deployment-and-Maintenance-Guide.md) · [`docs/OPERATOR_RUNBOOK.md`](docs/OPERATOR_RUNBOOK.md) |
-| **4. Audit & Report** | Regulators, Compliance & Security Teams | [`docs/REPORTING_AND_AUDIT_GUIDE.md`](docs/REPORTING_AND_AUDIT_GUIDE.md) · [`wiki/03-Security-Audit-and-Reporting.md`](wiki/03-Security-Audit-and-Reporting.md) · [`SECURITY.md`](SECURITY.md) |
+| **4. Audit & Report** | Regulators, Compliance & Security Teams | [`docs/REGULATORY_APPROVAL_WALKTHROUGH.md`](docs/REGULATORY_APPROVAL_WALKTHROUGH.md) · [`docs/REPORTING_AND_AUDIT_GUIDE.md`](docs/REPORTING_AND_AUDIT_GUIDE.md) · [`wiki/03-Security-Audit-and-Reporting.md`](wiki/03-Security-Audit-and-Reporting.md) · [`SECURITY.md`](SECURITY.md) |
 | **5. Resolve Questions** | Legal, Procurement, Engineering Leads | [`wiki/04-FAQ-and-Glossary.md`](wiki/04-FAQ-and-Glossary.md) · [`COMMERCIAL_LICENSING.md`](COMMERCIAL_LICENSING.md) |
 
 ---
