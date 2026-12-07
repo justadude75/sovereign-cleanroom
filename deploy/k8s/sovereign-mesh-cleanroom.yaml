@@ -1,0 +1,404 @@
+# Sovereign Mesh — Complete 9-Workload Production Kubernetes Manifest
+#
+# Includes:
+#   - Bootstrap Job (`smesh-init`)
+#   - 3x StatefulSets (`anchor1..3`) with dedicated PVCs
+#   - 3x StatefulSets (`custodian1..3`) with dedicated PVCs
+#   - Gateway Deployment (`smesh-gateway`) with Prometheus scrape annotations & REST/UDP Service
+#   - Zero-Key Recipient Deployment (`smesh-recipient`) & Source Deployment (`smesh-source`)
+#
+# Usage:
+#   kubectl create namespace sovereign-mesh
+#   kubectl -n sovereign-mesh create secret generic smesh-kek \
+#     --from-literal=SMESH_MASTER_KEY_HEX=$(openssl rand -hex 32)
+#   kubectl apply -f deploy/k8s/sovereign-mesh-cleanroom.yaml
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: sovereign-mesh
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: smesh-config
+  namespace: sovereign-mesh
+data:
+  k8s-mesh.toml: |
+    data_dir = "/app/data"
+    deployment_tag = 6003116107728144711
+    epoch = 1
+    security_level = "Prod128"
+    threshold_t = 2
+    threshold_n = 3
+    verify_partial_decrypt_starks = true
+    shaping_profile = "BatchCrowd"
+
+    anchor_bind = "0.0.0.0:28442"
+    gateway_bind = "0.0.0.0:28443"
+    recipient_bind = "0.0.0.0:28444"
+    source_bind = "0.0.0.0:28445"
+    custodian_bind = "0.0.0.0:28451"
+    metrics_bind = "0.0.0.0:28090"
+    rest_ingest_bind = "0.0.0.0:28080"
+    udp_ingest_bind = "0.0.0.0:28081"
+
+    anchor_addrs = ["anchor1:28442", "anchor2:28442", "anchor3:28442"]
+    custodian_addrs = ["custodian1:28451", "custodian2:28451", "custodian3:28451"]
+
+    gateway_addr = "gateway:28443"
+    recipient_addr = "recipient:28444"
+    source_addr = "source:28445"
+
+    outbox_drain_interval_ms = 1500
+    watchdog_interval_ms = 5000
+    cert_ttl_secs = 3600
+    cert_rotate_every_secs = 1800
+    rpc_timeout_secs = 30
+    max_concurrent_rpcs = 64
+    raw_admission_slo_ms = 2000
+    e4_verified_reply_slo_ms = 5000
+    request_lifetime_ms = 900000
+
+    [[tenants]]
+    tenant_id = "clinical-trial-a"
+    api_key = "REPLACE_WITH_PRODUCTION_TOKEN_A"
+    dp_epsilon_total = 4.0
+    dp_min_cohort_size = 4
+
+    [[tenants]]
+    tenant_id = "consortium-bank-eu"
+    api_key = "REPLACE_WITH_PRODUCTION_TOKEN_B"
+    dp_epsilon_total = 6.0
+    dp_min_cohort_size = 4
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: smesh-shared-pvc
+  namespace: sovereign-mesh
+spec:
+  accessModes: [ReadWriteMany]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: smesh-init
+  namespace: sovereign-mesh
+spec:
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: init
+          image: sovereign-mesh:1.1.0
+          args: ["init", "--config", "/app/config/k8s-mesh.toml"]
+          envFrom: [{ secretRef: { name: smesh-kek } }]
+          volumeMounts:
+            - { name: cfg, mountPath: /app/config, readOnly: true }
+            - { name: shared, mountPath: /app/data }
+      volumes:
+        - { name: cfg, configMap: { name: smesh-config } }
+        - { name: shared, persistentVolumeClaim: { claimName: smesh-shared-pvc } }
+---
+# 3x Quorum Anchors (Deploy across separate AZs / cloud accounts in production)
+apiVersion: v1
+kind: Service
+metadata: { name: anchor1, namespace: sovereign-mesh }
+spec: { clusterIP: None, selector: { app: smesh-anchor1 }, ports: [{ port: 28442, targetPort: 28442 }] }
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: { name: anchor1, namespace: sovereign-mesh }
+spec:
+  serviceName: anchor1
+  replicas: 1
+  selector: { matchLabels: { app: smesh-anchor1 } }
+  template:
+    metadata: { labels: { app: smesh-anchor1 } }
+    spec:
+      containers:
+        - name: anchor
+          image: sovereign-mesh:1.1.0
+          args: ["serve", "--config", "/app/config/k8s-mesh.toml", "--role", "anchor", "--anchor-id", "1"]
+          envFrom: [{ secretRef: { name: smesh-kek } }]
+          ports: [{ containerPort: 28442 }]
+          volumeMounts:
+            - { name: cfg, mountPath: /app/config, readOnly: true }
+            - { name: shared, mountPath: /app/data }
+            - { name: anc-state, mountPath: /app/data/external_anchor }
+      volumes:
+        - { name: cfg, configMap: { name: smesh-config } }
+        - { name: shared, persistentVolumeClaim: { claimName: smesh-shared-pvc } }
+  volumeClaimTemplates:
+    - metadata: { name: anc-state }
+      spec: { accessModes: [ReadWriteOnce], resources: { requests: { storage: 256Mi } } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: anchor2, namespace: sovereign-mesh }
+spec: { clusterIP: None, selector: { app: smesh-anchor2 }, ports: [{ port: 28442, targetPort: 28442 }] }
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: { name: anchor2, namespace: sovereign-mesh }
+spec:
+  serviceName: anchor2
+  replicas: 1
+  selector: { matchLabels: { app: smesh-anchor2 } }
+  template:
+    metadata: { labels: { app: smesh-anchor2 } }
+    spec:
+      containers:
+        - name: anchor
+          image: sovereign-mesh:1.1.0
+          args: ["serve", "--config", "/app/config/k8s-mesh.toml", "--role", "anchor", "--anchor-id", "2"]
+          envFrom: [{ secretRef: { name: smesh-kek } }]
+          ports: [{ containerPort: 28442 }]
+          volumeMounts:
+            - { name: cfg, mountPath: /app/config, readOnly: true }
+            - { name: shared, mountPath: /app/data }
+            - { name: anc-state, mountPath: /app/data/external_anchor }
+      volumes:
+        - { name: cfg, configMap: { name: smesh-config } }
+        - { name: shared, persistentVolumeClaim: { claimName: smesh-shared-pvc } }
+  volumeClaimTemplates:
+    - metadata: { name: anc-state }
+      spec: { accessModes: [ReadWriteOnce], resources: { requests: { storage: 256Mi } } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: anchor3, namespace: sovereign-mesh }
+spec: { clusterIP: None, selector: { app: smesh-anchor3 }, ports: [{ port: 28442, targetPort: 28442 }] }
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: { name: anchor3, namespace: sovereign-mesh }
+spec:
+  serviceName: anchor3
+  replicas: 1
+  selector: { matchLabels: { app: smesh-anchor3 } }
+  template:
+    metadata: { labels: { app: smesh-anchor3 } }
+    spec:
+      containers:
+        - name: anchor
+          image: sovereign-mesh:1.1.0
+          args: ["serve", "--config", "/app/config/k8s-mesh.toml", "--role", "anchor", "--anchor-id", "3"]
+          envFrom: [{ secretRef: { name: smesh-kek } }]
+          ports: [{ containerPort: 28442 }]
+          volumeMounts:
+            - { name: cfg, mountPath: /app/config, readOnly: true }
+            - { name: shared, mountPath: /app/data }
+            - { name: anc-state, mountPath: /app/data/external_anchor }
+      volumes:
+        - { name: cfg, configMap: { name: smesh-config } }
+        - { name: shared, persistentVolumeClaim: { claimName: smesh-shared-pvc } }
+  volumeClaimTemplates:
+    - metadata: { name: anc-state }
+      spec: { accessModes: [ReadWriteOnce], resources: { requests: { storage: 256Mi } } }
+---
+# 3x Dealerless DKG Custodians (Deploy in separate organizational VPCs/clusters for zero-trust custody)
+apiVersion: v1
+kind: Service
+metadata: { name: custodian1, namespace: sovereign-mesh }
+spec: { clusterIP: None, selector: { app: smesh-custodian1 }, ports: [{ port: 28451, targetPort: 28451 }] }
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: { name: custodian1, namespace: sovereign-mesh }
+spec:
+  serviceName: custodian1
+  replicas: 1
+  selector: { matchLabels: { app: smesh-custodian1 } }
+  template:
+    metadata: { labels: { app: smesh-custodian1 } }
+    spec:
+      containers:
+        - name: custodian
+          image: sovereign-mesh:1.1.0
+          args: ["serve", "--config", "/app/config/k8s-mesh.toml", "--role", "custodian", "--custodian-id", "1"]
+          envFrom: [{ secretRef: { name: smesh-kek } }]
+          ports: [{ containerPort: 28451 }]
+          volumeMounts:
+            - { name: cfg, mountPath: /app/config, readOnly: true }
+            - { name: shared, mountPath: /app/data }
+      volumes:
+        - { name: cfg, configMap: { name: smesh-config } }
+        - { name: shared, persistentVolumeClaim: { claimName: smesh-shared-pvc } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: custodian2, namespace: sovereign-mesh }
+spec: { clusterIP: None, selector: { app: smesh-custodian2 }, ports: [{ port: 28451, targetPort: 28451 }] }
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: { name: custodian2, namespace: sovereign-mesh }
+spec:
+  serviceName: custodian2
+  replicas: 1
+  selector: { matchLabels: { app: smesh-custodian2 } }
+  template:
+    metadata: { labels: { app: smesh-custodian2 } }
+    spec:
+      containers:
+        - name: custodian
+          image: sovereign-mesh:1.1.0
+          args: ["serve", "--config", "/app/config/k8s-mesh.toml", "--role", "custodian", "--custodian-id", "2"]
+          envFrom: [{ secretRef: { name: smesh-kek } }]
+          ports: [{ containerPort: 28451 }]
+          volumeMounts:
+            - { name: cfg, mountPath: /app/config, readOnly: true }
+            - { name: shared, mountPath: /app/data }
+      volumes:
+        - { name: cfg, configMap: { name: smesh-config } }
+        - { name: shared, persistentVolumeClaim: { claimName: smesh-shared-pvc } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: custodian3, namespace: sovereign-mesh }
+spec: { clusterIP: None, selector: { app: smesh-custodian3 }, ports: [{ port: 28451, targetPort: 28451 }] }
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: { name: custodian3, namespace: sovereign-mesh }
+spec:
+  serviceName: custodian3
+  replicas: 1
+  selector: { matchLabels: { app: smesh-custodian3 } }
+  template:
+    metadata: { labels: { app: smesh-custodian3 } }
+    spec:
+      containers:
+        - name: custodian
+          image: sovereign-mesh:1.1.0
+          args: ["serve", "--config", "/app/config/k8s-mesh.toml", "--role", "custodian", "--custodian-id", "3"]
+          envFrom: [{ secretRef: { name: smesh-kek } }]
+          ports: [{ containerPort: 28451 }]
+          volumeMounts:
+            - { name: cfg, mountPath: /app/config, readOnly: true }
+            - { name: shared, mountPath: /app/data }
+      volumes:
+        - { name: cfg, configMap: { name: smesh-config } }
+        - { name: shared, persistentVolumeClaim: { claimName: smesh-shared-pvc } }
+---
+# Gateway (Zero-Secret Verifier + Clean Room REST/UDP + DP Budget WAL)
+apiVersion: v1
+kind: Service
+metadata: { name: gateway, namespace: sovereign-mesh }
+spec:
+  selector: { app: smesh-gateway }
+  ports:
+    - { name: mtls-rpc, port: 28443, targetPort: 28443 }
+    - { name: cleanroom-rest, port: 28080, targetPort: 28080 }
+    - { name: lora-udp, protocol: UDP, port: 28081, targetPort: 28081 }
+    - { name: metrics, port: 28090, targetPort: 28090 }
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: { name: smesh-gateway, namespace: sovereign-mesh }
+spec:
+  serviceName: gateway
+  replicas: 1
+  selector: { matchLabels: { app: smesh-gateway } }
+  template:
+    metadata:
+      labels: { app: smesh-gateway }
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "28090"
+        prometheus.io/path: "/metrics"
+    spec:
+      containers:
+        - name: gateway
+          image: sovereign-mesh:1.1.0
+          args: ["serve", "--config", "/app/config/k8s-mesh.toml", "--role", "gateway"]
+          envFrom: [{ secretRef: { name: smesh-kek } }]
+          ports:
+            - { containerPort: 28443 }
+            - { containerPort: 28080 }
+            - { containerPort: 28081, protocol: UDP }
+            - { containerPort: 28090 }
+          readinessProbe: { httpGet: { path: /readyz, port: 28090 }, initialDelaySeconds: 5, periodSeconds: 10 }
+          livenessProbe: { httpGet: { path: /healthz, port: 28090 }, initialDelaySeconds: 10, periodSeconds: 15 }
+          volumeMounts:
+            - { name: cfg, mountPath: /app/config, readOnly: true }
+            - { name: shared, mountPath: /app/data }
+            - { name: gw-db, mountPath: /app/data/gateway_db }
+            - { name: cr-audit, mountPath: /app/data/cleanroom_audit }
+      volumes:
+        - { name: cfg, configMap: { name: smesh-config } }
+        - { name: shared, persistentVolumeClaim: { claimName: smesh-shared-pvc } }
+  volumeClaimTemplates:
+    - metadata: { name: gw-db }
+      spec: { accessModes: [ReadWriteOnce], resources: { requests: { storage: 2Gi } } }
+    - metadata: { name: cr-audit }
+      spec: { accessModes: [ReadWriteOnce], resources: { requests: { storage: 1Gi } } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: recipient, namespace: sovereign-mesh }
+spec: { selector: { app: smesh-recipient }, ports: [{ name: mtls-rpc, port: 28444, targetPort: 28444 }] }
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: { name: smesh-recipient, namespace: sovereign-mesh }
+spec:
+  serviceName: recipient
+  replicas: 1
+  selector: { matchLabels: { app: smesh-recipient } }
+  template:
+    metadata: { labels: { app: smesh-recipient } }
+    spec:
+      containers:
+        - name: recipient
+          image: sovereign-mesh:1.1.0
+          args: ["serve", "--config", "/app/config/k8s-mesh.toml", "--role", "recipient"]
+          envFrom: [{ secretRef: { name: smesh-kek } }]
+          ports: [{ containerPort: 28444 }]
+          volumeMounts:
+            - { name: cfg, mountPath: /app/config, readOnly: true }
+            - { name: shared, mountPath: /app/data }
+            - { name: rec-db, mountPath: /app/data/recipient_db }
+      volumes:
+        - { name: cfg, configMap: { name: smesh-config } }
+        - { name: shared, persistentVolumeClaim: { claimName: smesh-shared-pvc } }
+  volumeClaimTemplates:
+    - metadata: { name: rec-db }
+      spec: { accessModes: [ReadWriteOnce], resources: { requests: { storage: 2Gi } } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: source, namespace: sovereign-mesh }
+spec: { selector: { app: smesh-source }, ports: [{ name: mtls-rpc, port: 28445, targetPort: 28445 }] }
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: { name: smesh-source, namespace: sovereign-mesh }
+spec:
+  serviceName: source
+  replicas: 1
+  selector: { matchLabels: { app: smesh-source } }
+  template:
+    metadata: { labels: { app: smesh-source } }
+    spec:
+      containers:
+        - name: source
+          image: sovereign-mesh:1.1.0
+          args: ["serve", "--config", "/app/config/k8s-mesh.toml", "--role", "source"]
+          envFrom: [{ secretRef: { name: smesh-kek } }]
+          ports: [{ containerPort: 28445 }]
+          volumeMounts:
+            - { name: cfg, mountPath: /app/config, readOnly: true }
+            - { name: shared, mountPath: /app/data }
+            - { name: src-db, mountPath: /app/data/source_db }
+      volumes:
+        - { name: cfg, configMap: { name: smesh-config } }
+        - { name: shared, persistentVolumeClaim: { claimName: smesh-shared-pvc } }
+  volumeClaimTemplates:
+    - metadata: { name: src-db }
+      spec: { accessModes: [ReadWriteOnce], resources: { requests: { storage: 2Gi } } }

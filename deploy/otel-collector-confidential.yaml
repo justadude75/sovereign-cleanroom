@@ -1,0 +1,54 @@
+# Sovereign Clean Room — Confidential OpenTelemetry Collector Pipeline
+#
+# Routes edge/service telemetry through `sovereign-mesh --role gateway` so
+# individual row-level records are verified via GrecoRlweAir or transciphered
+# via PASTA-3 into BFV and destroyed in flight (`individual_slots_zeroed == true`)
+# before aggregates ever reach Snowflake, Datadog, Splunk, or Prometheus.
+#
+# Usage:
+#   otelcol-contrib --config deploy/otel-collector-confidential.yaml
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 512
+  batch:
+    send_batch_size: 256
+    timeout: 2s
+
+exporters:
+  # Forward encrypted edge payloads to the Zero-Plaintext Gateway Proxy.
+  # Individual records are NEVER written to downstream storage; only
+  # DP-protected, Hybrid-PQ-signed aggregate receipts emerge.
+  otlphttp/sovereign_gateway:
+    endpoint: "https://gateway.sovereign-mesh.svc.cluster.local:28080/api/v1/cleanroom/${SMESH_TENANT_ID}/query"
+    headers:
+      Authorization: "Bearer ${SMESH_TENANT_API_KEY}"
+    tls:
+      insecure: false
+      ca_file: /etc/sovereign-mesh/certs/ca.pem
+      cert_file: /etc/sovereign-mesh/certs/client.pem
+      key_file: /etc/sovereign-mesh/certs/client.key
+
+  # Export zero-PII Prometheus health/SLO metrics from the gateway
+  prometheus:
+    endpoint: "0.0.0.0:8889"
+
+service:
+  pipelines:
+    metrics/confidential:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlphttp/sovereign_gateway]
+    logs/confidential:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlphttp/sovereign_gateway]

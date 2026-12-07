@@ -1,0 +1,64 @@
+{
+  "title": "Sovereign Mesh v1.1.0 — Production zkFHE & Clean Room Operations",
+  "uid": "sovereign-mesh-v110",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "tags": ["sovereign-mesh", "zkfhe", "pqc", "clean-room"],
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Track 1 PQ STARK Prove p95 (ms)",
+      "gridPos": { "h": 6, "w": 6, "x": 0, "y": 0 },
+      "targets": [{ "expr": "smesh_prove_p95_ms", "legendFormat": "Prove p95" }],
+      "fieldConfig": { "defaults": { "unit": "ms", "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 4000 }, { "color": "red", "value": 5000 }] } } }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Gateway Stateless Verify p95 (ms)",
+      "gridPos": { "h": 6, "w": 6, "x": 6, "y": 0 },
+      "targets": [{ "expr": "smesh_gateway_verify_p95_ms", "legendFormat": "Verify p95" }],
+      "fieldConfig": { "defaults": { "unit": "ms", "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 80 }, { "color": "red", "value": 200 }] } } }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Track 2 PASTA-3 + Galois p95 (ms)",
+      "gridPos": { "h": 6, "w": 6, "x": 12, "y": 0 },
+      "targets": [{ "expr": "smesh_pasta_transcipher_p95_ms", "legendFormat": "PASTA-3 p95" }],
+      "fieldConfig": { "defaults": { "unit": "ms" } }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Pending Outbox Deliveries",
+      "gridPos": { "h": 6, "w": 6, "x": 18, "y": 0 },
+      "targets": [{ "expr": "smesh_outbox_pending", "legendFormat": "Outbox" }],
+      "fieldConfig": { "defaults": { "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 5 }, { "color": "red", "value": 25 }] } } }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Verified Commits, Settlements & PASTA-3 Transciphers",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 6 },
+      "targets": [
+        { "expr": "smesh_commits_total", "legendFormat": "Commits" },
+        { "expr": "smesh_settlements_total", "legendFormat": "Settlements" },
+        { "expr": "smesh_pasta_transciphers_total", "legendFormat": "PASTA-3" }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Security & Key Lifecycle (Refusals, DKG & Cert Rotations)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 6 },
+      "targets": [
+        { "expr": "smesh_refusals_total", "legendFormat": "Fail-Closed Refusals" },
+        { "expr": "smesh_fhe_key_rotations_total", "legendFormat": "Dealerless DKG Rotations" },
+        { "expr": "smesh_mtls_cert_rotations_total", "legendFormat": "mTLS Cert Rotations" }
+      ]
+    }
+  ]
+}

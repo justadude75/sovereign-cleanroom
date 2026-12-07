@@ -1,0 +1,12 @@
+{
+  "name": "@sovereign-mesh/cleanroom-client",
+  "version": "1.1.0",
+  "description": "Zero-dependency ES Module client for Sovereign Mesh Multi-Tenant & Enterprise Clean Room APIs",
+  "type": "module",
+  "main": "index.mjs",
+  "types": "index.d.ts",
+  "license": "MIT OR Apache-2.0",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

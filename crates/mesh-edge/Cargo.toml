@@ -1,0 +1,17 @@
+﻿[package]
+name = "mesh-edge"
+version.workspace = true
+edition.workspace = true
+license = "MIT OR Apache-2.0"
+
+[lib]
+crate-type = ["rlib", "cdylib", "staticlib"]
+
+[dependencies]
+anyhow.workspace = true
+base64.workspace = true
+bincode.workspace = true
+blake3.workspace = true
+mesh-proto.workspace = true
+rand.workspace = true
+serde.workspace = true

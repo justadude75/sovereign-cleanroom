@@ -1,0 +1,66 @@
+# Sovereign Clean Room — Confidential Envoy / OTel Firewall Front-End
+#
+# Sits inline in front of Snowflake / Datadog / Splunk / SIEM pipelines.
+# Terminates public TLS 1.3 and forwards encrypted mesh-edge payloads directly
+# to `sovereign-mesh --role gateway` where row-level records are homomorphically
+# collapsed (`individual_slots_zeroed == true`) before storage.
+
+static_resources:
+  listeners:
+    - name: confidential_otel_firewall_tls
+      address:
+        socket_address:
+          address: 0.0.0.0
+          port_value: 8443
+      filter_chains:
+        - transport_socket:
+            name: envoy.transport_sockets.tls
+            typed_config:
+              "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.DownstreamTlsContext
+              common_tls_context:
+                tls_params:
+                  tls_minimum_protocol_version: TLSv1_3
+                tls_certificates:
+                  - certificate_chain: { filename: "/etc/envoy/certs/fullchain.pem" }
+                    private_key: { filename: "/etc/envoy/certs/privkey.pem" }
+          filters:
+            - name: envoy.filters.network.http_connection_manager
+              typed_config:
+                "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+                stat_prefix: confidential_otel_firewall
+                route_config:
+                  name: otel_firewall_routes
+                  virtual_hosts:
+                    - name: cleanroom_gateway
+                      domains: ["*"]
+                      routes:
+                        - match: { prefix: "/api/v1/cleanroom/" }
+                          route:
+                            cluster: sovereign_cleanroom_gateway
+                            timeout: 30s
+                        - match: { prefix: "/api/v1/ingest" }
+                          route:
+                            cluster: sovereign_cleanroom_gateway
+                            timeout: 15s
+                        - match: { prefix: "/healthz" }
+                          route:
+                            cluster: sovereign_cleanroom_gateway
+                http_filters:
+                  - name: envoy.filters.http.router
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
+
+  clusters:
+    - name: sovereign_cleanroom_gateway
+      connect_timeout: 3s
+      type: STRICT_DNS
+      lb_policy: ROUND_ROBIN
+      load_assignment:
+        cluster_name: sovereign_cleanroom_gateway
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address:
+                      address: gateway
+                      port_value: 28080

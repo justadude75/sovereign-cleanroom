@@ -1,0 +1,47 @@
+# Multi-Container 9-Service Docker Network Configuration
+data_dir = "/app/data"
+deployment_tag = 6003116107728144711
+epoch = 1
+security_level = "Prod128"
+threshold_t = 2
+threshold_n = 3
+verify_partial_decrypt_starks = true
+shaping_profile = "BatchCrowd"
+
+anchor_bind = "0.0.0.0:28442"
+gateway_bind = "0.0.0.0:28443"
+recipient_bind = "0.0.0.0:28444"
+source_bind = "0.0.0.0:28445"
+custodian_bind = "0.0.0.0:28451"
+metrics_bind = "0.0.0.0:28090"
+rest_ingest_bind = "0.0.0.0:28080"
+udp_ingest_bind = "0.0.0.0:28081"
+
+anchor_addrs = ["anchor1:28442", "anchor2:28442", "anchor3:28442"]
+custodian_addrs = ["custodian1:28451", "custodian2:28451", "custodian3:28451"]
+
+gateway_addr = "gateway:28443"
+recipient_addr = "recipient:28444"
+source_addr = "source:28445"
+
+outbox_drain_interval_ms = 1500
+watchdog_interval_ms = 5000
+cert_ttl_secs = 3600
+cert_rotate_every_secs = 1800
+rpc_timeout_secs = 30
+max_concurrent_rpcs = 64
+raw_admission_slo_ms = 2000
+e4_verified_reply_slo_ms = 5000
+request_lifetime_ms = 900000
+
+[[tenants]]
+tenant_id = "clinical-trial-a"
+api_key = "smesh-clinical-a-dev-token"
+dp_epsilon_total = 4.0
+dp_min_cohort_size = 4
+
+[[tenants]]
+tenant_id = "consortium-bank-eu"
+api_key = "smesh-bank-eu-dev-token"
+dp_epsilon_total = 6.0
+dp_min_cohort_size = 4

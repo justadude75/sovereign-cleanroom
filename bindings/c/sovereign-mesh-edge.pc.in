@@ -1,0 +1,10 @@
+prefix=@PREFIX@
+exec_prefix=${prefix}
+libdir=${exec_prefix}/lib
+includedir=${prefix}/include
+
+Name: sovereign-mesh-edge
+Description: Sovereign Mesh Tier-0 Edge SDK (Ascon-AEAD128, RFC 9011 SCHC, 48B PASTA-3)
+Version: 1.1.0
+Libs: -L${libdir} -lmesh_edge
+Cflags: -I${includedir}

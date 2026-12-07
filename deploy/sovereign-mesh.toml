@@ -1,0 +1,78 @@
+# Sovereign Mesh — Unified Production Configuration (Full End State)
+#
+# Single declarative contract for consolidated (`--role all`) or multi-host
+# (`--role anchor | custodian | gateway | recipient | source`) operation.
+
+data_dir = "data/production"
+deployment_tag = 6003116107728144711
+epoch = 1
+
+# 128-bit conjectured PQ zero-knowledge hiding FRI STARK (zero trusted setup)
+security_level = "Prod128"
+
+# True distributed dealerless RLWE DKG 2-of-3 Threshold MHE (Recipient holds ZERO FHE keys!)
+threshold_t = 2
+threshold_n = 3
+# 128-bit PQ Zero-Knowledge STARK proof on every custodian partial decryption (Byzantine-resilient!)
+verify_partial_decrypt_starks = true
+
+# Empirically grounded traffic-shaping profile:
+#   "BatchCrowd" (default, ~2.1s latency, fixed 64 KiB cells)
+#   or { LoopixPaced = { mean_delay_ms = 800, cover_ratio_pct = 35, poll_interval_ms = 1000 } }
+shaping_profile = "BatchCrowd"
+
+# Local role bind addresses
+anchor_bind = "127.0.0.1:28442"
+gateway_bind = "127.0.0.1:28443"
+recipient_bind = "127.0.0.1:28444"
+source_bind = "127.0.0.1:28445"
+custodian_bind = "127.0.0.1:28451"
+metrics_bind = "127.0.0.1:28090"
+# Multi-tenant external edge REST HTTP/JSON API + raw UDP LoRaWAN/SCHC bridge
+rest_ingest_bind = "127.0.0.1:28080"
+udp_ingest_bind = "127.0.0.1:28081"
+
+# 2-of-3 Quorum HA External Monotonic Fencing Anchor replicas
+anchor_addrs = [
+    "127.0.0.1:28442",
+    "127.0.0.1:28462",
+    "127.0.0.1:28472",
+]
+
+# 2-of-3 Distributed Shamir Threshold MHE Custodian endpoints
+custodian_addrs = [
+    "127.0.0.1:28451",
+    "127.0.0.1:28452",
+    "127.0.0.1:28453",
+]
+
+# Peer Hybrid-PQ mTLS RPC targets
+gateway_addr = "127.0.0.1:28443"
+recipient_addr = "127.0.0.1:28444"
+source_addr = "127.0.0.1:28445"
+
+# Operational cadences, rotation, and hardened RPC limits
+outbox_drain_interval_ms = 1500
+watchdog_interval_ms = 5000
+cert_ttl_secs = 3600
+cert_rotate_every_secs = 1800
+rpc_timeout_secs = 30
+max_concurrent_rpcs = 64
+
+# SLO targets (measured from intended offer time)
+raw_admission_slo_ms = 2000
+e4_verified_reply_slo_ms = 5000
+request_lifetime_ms = 900000
+
+# Strict per-tenant bearer-token isolated REST/UDP & Cryptographic Clean Room tenants
+[[tenants]]
+tenant_id = "clinical-trial-a"
+api_key = "smesh-clinical-a-dev-token"
+dp_epsilon_total = 4.0
+dp_min_cohort_size = 4
+
+[[tenants]]
+tenant_id = "consortium-bank-eu"
+api_key = "smesh-bank-eu-dev-token"
+dp_epsilon_total = 6.0
+dp_min_cohort_size = 4

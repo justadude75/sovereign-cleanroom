@@ -1,0 +1,80 @@
+[workspace]
+resolver = "2"
+exclude = ["vendor/plonky3"]
+members = [
+    "crates/mesh-proto",
+    "crates/mesh-fhe",
+    "crates/mesh-zk",
+    "crates/mesh-store",
+    "crates/mesh-edge",
+    "crates/mesh-sdk",
+    "crates/mesh-service",
+]
+
+[workspace.package]
+version = "1.1.0"
+edition = "2024"
+license-file = "LICENSE"
+repository = "https://github.com/justadude75/sovereign-cleanroom"
+homepage = "https://github.com/justadude75/sovereign-cleanroom"
+
+[workspace.dependencies]
+# Core Clean Room & OTel Firewall crates
+mesh-proto = { path = "crates/mesh-proto" }
+mesh-fhe = { path = "crates/mesh-fhe" }
+mesh-zk = { path = "crates/mesh-zk" }
+mesh-store = { path = "crates/mesh-store" }
+mesh-edge = { path = "crates/mesh-edge" }
+mesh-sdk = { path = "crates/mesh-sdk" }
+
+# Vendored Plonky3 0.7.0 (MIT OR Apache-2.0 — transparent post-quantum FRI STARKs)
+p3-air = { path = "vendor/plonky3/air" }
+p3-challenger = { path = "vendor/plonky3/challenger" }
+p3-commit = { path = "vendor/plonky3/commit" }
+p3-dft = { path = "vendor/plonky3/dft" }
+p3-field = { path = "vendor/plonky3/field" }
+p3-fri = { path = "vendor/plonky3/fri" }
+p3-goldilocks = { path = "vendor/plonky3/goldilocks" }
+p3-koala-bear = { path = "vendor/plonky3/koala-bear" }
+p3-matrix = { path = "vendor/plonky3/matrix" }
+p3-maybe-rayon = { path = "vendor/plonky3/maybe-rayon", features = ["parallel"] }
+p3-merkle-tree = { path = "vendor/plonky3/merkle-tree" }
+p3-poseidon2 = { path = "vendor/plonky3/poseidon2" }
+p3-poseidon2-air = { path = "vendor/plonky3/poseidon2-air" }
+p3-symmetric = { path = "vendor/plonky3/symmetric" }
+p3-uni-stark = { path = "vendor/plonky3/uni-stark", features = ["parallel"] }
+p3-util = { path = "vendor/plonky3/util" }
+
+# Core crypto, serialization, runtime, networking
+anyhow = "1.0.104"
+base64 = "0.23.1"
+bincode = "1.3.3"
+blake3 = "1.8.7"
+chacha20poly1305 = "0.10.1"
+clap = { version = "4.6.7", features = ["derive"] }
+ed25519-dalek = { version = "2.2.0", features = ["rand_core"] }
+hex = "0.4.3"
+httparse = "1.10.1"
+ml-dsa = "0.1.1"
+rand = "0.10.2"
+rand_chacha = "0.9.0"
+rayon = "1.12.0"
+ring = "0.17.14"
+rustls = { version = "0.23.46", default-features = false, features = ["ring", "logging", "std", "tls12"] }
+rustls-pki-types = "1.15.1"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+sha2 = "0.11.0"
+sha3 = "0.12.0"
+shake = "0.1.0"
+thiserror = "2.0.21"
+tokio = { version = "1.49.0", features = ["full"] }
+toml = "1.1.4"
+tracing = "0.1.44"
+tracing-subscriber = { version = "0.3.23", features = ["fmt", "env-filter"] }
+zeroize = { version = "1.9.1", features = ["derive"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

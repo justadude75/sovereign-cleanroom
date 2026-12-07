@@ -1,0 +1,39 @@
+# Sovereign Mesh v1.1.0 — Production Prometheus Alerting Rules
+groups:
+  - name: sovereign-mesh-slo-and-security
+    rules:
+      - alert: SovereignMeshProveSloBreach
+        expr: smesh_prove_p95_ms > 5000
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Track 1 PQ STARK prove p95 exceeded 5000 ms E4 SLO"
+          description: "Observed smesh_prove_p95_ms={{ $value }}ms (> 5000ms). Check CPU contention or scale prover workers."
+
+      - alert: SovereignMeshOutboxBacklog
+        expr: smesh_outbox_pending > 20
+        for: 3m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Gateway transactional outbox backlog growing"
+          description: "{{ $value }} committed cohorts pending delivery to zero-key Recipient or 2-of-3 Custodians."
+
+      - alert: SovereignMeshHighRefusalRate
+        expr: increase(smesh_refusals_total[5m]) > 10
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Elevated fail-closed cryptographic or fencing refusals"
+          description: "Detected {{ $value }} refusals in 5m (possible revoked sensor replay, tampered proof, or stale anchor generation)."
+
+      - alert: SovereignMeshRoleDown
+        expr: up{job=~"sovereign-mesh.*"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Sovereign Mesh service endpoint unreachable"
+          description: "Prometheus scrape target {{ $labels.instance }} is down."

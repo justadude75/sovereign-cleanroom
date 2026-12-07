@@ -1,0 +1,14 @@
+﻿[package]
+name = "mesh-sdk"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "Standalone Post-Quantum Verifiable zkFHE, Dealerless RLWE DKG & PASTA-3 Cryptography SDK"
+
+[dependencies]
+anyhow.workspace = true
+mesh-edge.workspace = true
+mesh-fhe.workspace = true
+mesh-proto.workspace = true
+mesh-zk.workspace = true
+rand.workspace = true

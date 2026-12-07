@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sovereign Mesh v1.1.0 — Post-Quantum zkFHE &amp; Clean Room Console</title>
+<style>
+  :root {
+    --bg: #05080f;
+    --bg-elev: #0b111e;
+    --card: rgba(15, 23, 42, 0.78);
+    --card-solid: #0f172a;
+    --card2: #131e35;
+    --border: rgba(148, 163, 184, 0.16);
+    --border-hi: rgba(56, 189, 248, 0.42);
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --dim: #64748b;
+    --sky: #38bdf8;
+    --indigo: #818cf8;
+    --emerald: #10b981;
+    --amber: #f59e0b;
+    --rose: #f43f5e;
+    --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    background-color: var(--bg);
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -15%, rgba(56, 189, 248, 0.14), transparent 70%),
+      radial-gradient(ellipse 60% 40% at 95% 10%, rgba(129, 140, 248, 0.10), transparent 60%),
+      radial-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 24px 24px;
+    color: var(--text);
+    line-height: 1.5;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  /* Sticky Top Navigation */
+  .topbar {
+    position: sticky; top: 0; z-index: 50;
+    backdrop-filter: blur(14px);
+    background: rgba(5, 8, 15, 0.82);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-inner {
+    max-width: 1320px; margin: 0 auto; padding: 12px 22px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo-mark {
+    width: 34px; height: 34px; border-radius: 9px;
+    background: linear-gradient(135deg, #0ea5e9, #6366f1);
+    display: grid; place-items: center;
+    box-shadow: 0 0 24px rgba(56, 189, 248, 0.35);
+    font-weight: 800; font-size: 0.9rem; color: #fff; font-family: var(--mono);
+  }
+  .brand-title { font-size: 1.06rem; font-weight: 700; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; }
+  .ver-tag {
+    font-family: var(--mono); font-size: 0.68rem; font-weight: 600;
+    padding: 2px 7px; border-radius: 999px;
+    background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.35); color: var(--sky);
+  }
+  .brand-sub { font-size: 0.76rem; color: var(--muted); }
+  .status-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .chip {
+    font-family: var(--mono); font-size: 0.72rem; padding: 5px 10px; border-radius: 999px;
+    background: var(--card-solid); border: 1px solid var(--border); color: var(--muted);
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .chip.live { border-color: rgba(16, 185, 129, 0.45); color: #34d399; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--emerald); box-shadow: 0 0 8px var(--emerald); }
+  .dot.pulse { animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+  /* Main Layout */
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 20px 22px 48px; }
+  .nav-tabs {
+    display: flex; flex-wrap: wrap; gap: 6px; padding: 5px;
+    background: rgba(15, 23, 42, 0.7); border: 1px solid var(--border);
+    border-radius: 12px; margin-bottom: 20px;
+  }
+  .nav-tab {
+    cursor: pointer; padding: 9px 15px; border-radius: 8px; border: 1px solid transparent;
+    background: transparent; color: var(--muted); font-weight: 600; font-size: 0.84rem;
+    transition: all 0.15s;
+  }
+  .nav-tab:hover { color: var(--text); background: rgba(255,255,255,0.03); }
+  .nav-tab.active {
+    background: linear-gradient(180deg, rgba(56,189,248,0.18), rgba(56,189,248,0.07));
+    border-color: rgba(56,189,248,0.38); color: #fff;
+  }
+  .view { display: none; animation: fadeIn 0.2s ease; }
+  .view.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+  /* Cards & Grids */
+  .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .grid2 { display: grid; grid-template-columns: 1.12fr 1fr; gap: 16px; }
+  .grid2-eq { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 1024px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } .grid3, .grid2, .grid2-eq { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--card); backdrop-filter: blur(8px);
+    border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .kpi {
+    background: var(--card); border: 1px solid var(--border); border-radius: 13px; padding: 15px 18px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+  }
+  .kpi-label { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+  .kpi-val { font-family: var(--mono); font-size: 1.55rem; font-weight: 800; letter-spacing: -0.03em; margin-top: 4px; color: #fff; }
+  .kpi-sub { font-size: 0.74rem; color: var(--dim); margin-top: 2px; font-family: var(--mono); }
+
+  .card-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .card h2 { font-size: 0.98rem; font-weight: 700; letter-spacing: -0.01em; }
+  .tag {
+    font-family: var(--mono); font-size: 0.69rem; font-weight: 600;
+    padding: 3px 8px; border-radius: 6px; background: var(--card2); border: 1px solid var(--border); color: var(--sky);
+  }
+  .tag.ok { color: #34d399; border-color: rgba(16,185,129,0.4); background: rgba(16,185,129,0.08); }
+  .tag.warn { color: #fbbf24; border-color: rgba(245,158,11,0.4); background: rgba(245,158,11,0.08); }
+  .tag.err { color: #fb7185; border-color: rgba(244,63,94,0.5); background: rgba(244,63,94,0.12); }
+
+  /* Controls */
+  label { font-size: 0.78rem; color: var(--muted); display: block; margin-bottom: 5px; font-weight: 500; }
+  input[type="text"], input[type="number"] {
+    width: 100%; padding: 9px 12px; border-radius: 8px;
+    border: 1px solid var(--border); background: #070c17;
+    color: var(--text); font-family: var(--mono); font-size: 0.85rem;
+  }
+  input:focus { outline: none; border-color: var(--sky); }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  button {
+    cursor: pointer; border: none; border-radius: 8px; padding: 9px 14px;
+    font-weight: 600; font-size: 0.82rem; transition: all 0.14s;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  button:active { transform: scale(0.98); }
+  button:disabled { opacity: 0.42; cursor: not-allowed; }
+  .btn-sky { background: linear-gradient(180deg, #38bdf8, #0284c7); color: #041220; }
+  .btn-emerald { background: linear-gradient(180deg, #34d399, #059669); color: #021a12; }
+  .btn-rose { background: linear-gradient(180deg, #fb7185, #e11d48); color: #fff; }
+  .btn-ghost { background: var(--card2); color: var(--text); border: 1px solid var(--border); }
+  .btn-ghost:hover { border-color: var(--sky); }
+
+  /* Data Visualizers */
+  .codebox {
+    font-family: var(--mono); font-size: 0.75rem; background: #04070e;
+    border: 1px solid rgba(56,189,248,0.14); border-radius: 10px; padding: 12px;
+    white-space: pre-wrap; word-break: break-word; color: #cbd5e1;
+    max-height: 260px; overflow-y: auto;
+  }
+  .wire-frame {
+    font-family: var(--mono); font-size: 0.74rem; background: #04070e;
+    border: 1px solid var(--border); border-radius: 10px; padding: 11px;
+    word-break: break-all; line-height: 1.7;
+  }
+  .wf-id { color: #38bdf8; } .wf-meta { color: #a78bfa; }
+  .wf-nonce { color: #fbbf24; } .wf-ct { color: #34d399; font-weight: 700; } .wf-mac { color: #fb7185; }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 0.71rem; font-family: var(--mono); color: var(--muted); }
+  .legend span::before { content: "■ "; }
+
+  /* Slot Zeroing Grid */
+  .slot-strip { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
+  .slot-cell {
+    font-family: var(--mono); font-size: 0.64rem; text-align: center; padding: 5px 2px;
+    border-radius: 5px; background: #080e1b; border: 1px solid var(--border); color: var(--dim);
+  }
+  .slot-cell.sum { background: rgba(16,185,129,0.2); border-color: var(--emerald); color: #34d399; font-weight: 700; }
+  .slot-cell.zeroed { background: rgba(56,189,248,0.06); color: #64748b; }
+
+  /* Custodians */
+  .cust-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .cust-card {
+    padding: 15px; border-radius: 12px; border: 1px solid var(--border);
+    background: var(--card2); transition: all 0.2s;
+  }
+  .cust-card.honest { border-color: rgba(16,185,129,0.45); }
+  .cust-card.rogue { border-color: var(--rose); background: rgba(244,63,94,0.12); box-shadow: 0 0 22px rgba(244,63,94,0.15); }
+  .cust-title { font-weight: 700; font-size: 0.92rem; display: flex; justify-content: space-between; align-items: center; }
+
+  /* Gauge & Comparison Bars */
+  .gauge-track { width: 100%; height: 18px; background: #060a14; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+  .gauge-fill { height: 100%; background: linear-gradient(90deg, #10b981, #38bdf8); transition: width 0.35s ease; }
+  .gauge-fill.low { background: linear-gradient(90deg, #f43f5e, #f59e0b); }
+  .bar-group { display: flex; flex-direction: column; gap: 7px; }
+  .bar-row { display: grid; grid-template-columns: 165px 1fr 78px; gap: 10px; align-items: center; font-size: 0.75rem; font-family: var(--mono); }
+  .bar-bg { height: 11px; background: #070d19; border-radius: 6px; overflow: hidden; border: 1px solid var(--border); }
+  .bar-in { height: 100%; border-radius: 6px; transition: width 0.35s ease; }
+
+  /* Tables */
+  table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+  th, td { text-align: left; padding: 9px 11px; border-bottom: 1px solid var(--border); }
+  th { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 600; }
+  td code { font-family: var(--mono); font-size: 0.76rem; color: var(--sky); }
+  .switch-row {
+    display: flex; align-items: center; gap: 10px; padding: 9px 12px;
+    background: var(--card2); border: 1px solid var(--border); border-radius: 9px;
+    font-size: 0.82rem; cursor: pointer;
+  }
+  .switch-row input { width: 16px; height: 16px; accent-color: var(--rose); }
+  .muted { font-size: 0.8rem; color: var(--muted); }
+  svg.topo { width: 100%; height: auto; display: block; background: #050912; border: 1px solid var(--border); border-radius: 12px; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="logo-mark">SM</div>
+      <div>
+        <div class="brand-title">Sovereign Mesh <span class="ver-tag">v1.1.0</span></div>
+        <div class="brand-sub">Post-Quantum zkFHE Telemetry, Clean Room &amp; Byzantine Custody Plane</div>
+      </div>
+    </div>
+    <div class="status-strip">
+      <span class="chip live" id="chip-status"><span class="dot pulse"></span>BOOTING CLUSTER</span>
+      <span class="chip" id="chip-isa">ISA: --</span>
+      <span class="chip" id="chip-kms">KMS: --</span>
+      <span class="chip" id="chip-dkg">DKG KEY: --</span>
+      <button class="btn-ghost" onclick="rotateDkg()" id="btn-top-dkg">Rotate Key (FIPS-203 DKG)</button>
+      <button class="btn-ghost" onclick="resetDemo()" id="btn-top-reset">Reset Session</button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <nav class="nav-tabs">
+    <button class="nav-tab active" onclick="showView('overview', this)">Overview &amp; Live 9-Role Topology</button>
+    <button class="nav-tab" onclick="showView('blind', this)">Blind Server Split-Screen (48B PASTA-3)</button>
+    <button class="nav-tab" onclick="showView('byzantine', this)">Cheat &amp; Catch (Byzantine PQ STARK)</button>
+    <button class="nav-tab" onclick="showView('cleanroom', this)">Cryptographic Clean Room Studio</button>
+    <button class="nav-tab" onclick="showView('servicing', this)">Servicing &amp; Operator Console</button>
+  </nav>
+
+  <!-- VIEW 1: OVERVIEW & LIVE TOPOLOGY -->
+  <section id="view-overview" class="view active">
+    <div class="kpi-row">
+      <div class="kpi">
+        <div class="kpi-label">Active Devices / Roles</div>
+        <div class="kpi-val" id="kpi-roles">9 / 9</div>
+        <div class="kpi-sub" id="kpi-devices">200 active enrolled sensors</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Track 1 PQ STARK Prove</div>
+        <div class="kpi-val" id="kpi-prove">~2.1 s</div>
+        <div class="kpi-sub" id="kpi-verify">Gateway verify ~22 ms (128-bit PQ)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Settled Cohorts / PASTA</div>
+        <div class="kpi-val" id="kpi-settled">0 / 0</div>
+        <div class="kpi-sub" id="kpi-sum">Cumulative sum: 0</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Clean Room DP Budget</div>
+        <div class="kpi-val" id="kpi-dp">4.00 &epsilon;</div>
+        <div class="kpi-sub" id="kpi-audits">0 PQ compliance receipts</div>
+      </div>
+    </div>
+
+    <div class="grid2" style="margin-bottom:16px;">
+      <div class="card">
+        <div class="card-head">
+          <h2>Live 9-Role Hybrid-PQ mTLS Topology</h2>
+          <span class="tag ok">TLS 1.3 + FIPS 203 ML-KEM-768 + Ascon</span>
+        </div>
+        <svg class="topo" viewBox="0 0 760 270" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+            </marker>
+          </defs>
+          <!-- Edges -->
+          <line x1="130" y1="75" x2="215" y2="75" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#arr)"/>
+          <line x1="130" y1="190" x2="365" y2="128" stroke="#a78bfa" stroke-width="1.8" stroke-dasharray="5,4" marker-end="url(#arr)"/>
+          <line x1="330" y1="75" x2="375" y2="95" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#arr)"/>
+          <line x1="505" y1="100" x2="555" y2="100" stroke="#10b981" stroke-width="1.8" marker-end="url(#arr)"/>
+          <line x1="625" y1="132" x2="565" y2="190" stroke="#10b981" stroke-width="1.5"/>
+          <line x1="625" y1="132" x2="625" y2="190" stroke="#10b981" stroke-width="1.5"/>
+          <line x1="625" y1="132" x2="685" y2="190" stroke="#10b981" stroke-width="1.5"/>
+          <line x1="440" y1="140" x2="440" y2="190" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="3,3"/>
+
+          <!-- Nodes -->
+          <rect x="16" y="45" width="114" height="60" rx="10" fill="#0f172a" stroke="#38bdf8" stroke-width="1.4"/>
+          <text x="73" y="70" text-anchor="middle" fill="#f1f5f9" font-size="11.5" font-weight="700">Edge Fleet</text>
+          <text x="73" y="88" text-anchor="middle" fill="#94a3b8" font-size="9.5">124B Ascon / SCHC</text>
+
+          <rect x="16" y="160" width="114" height="60" rx="10" fill="#0f172a" stroke="#a78bfa" stroke-width="1.4"/>
+          <text x="73" y="185" text-anchor="middle" fill="#f1f5f9" font-size="11.5" font-weight="700">Track 2 Edge</text>
+          <text x="73" y="203" text-anchor="middle" fill="#a78bfa" font-size="9.5">48B PASTA-3 LoRa</text>
+
+          <rect x="218" y="45" width="112" height="60" rx="10" fill="#0f172a" stroke="#38bdf8" stroke-width="1.4"/>
+          <text x="274" y="70" text-anchor="middle" fill="#f1f5f9" font-size="11.5" font-weight="700">Source Prover</text>
+          <text x="274" y="88" text-anchor="middle" fill="#94a3b8" font-size="9.5">Plonky3 PQ STARK</text>
+
+          <rect x="378" y="62" width="126" height="76" rx="10" fill="#131e35" stroke="#38bdf8" stroke-width="1.8"/>
+          <text x="441" y="87" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">Gateway</text>
+          <text x="441" y="104" text-anchor="middle" fill="#38bdf8" font-size="9.2">ZERO SECRET KEYS</text>
+          <text x="441" y="120" text-anchor="middle" fill="#94a3b8" font-size="9">REST/UDP + DP WAL</text>
+
+          <rect x="558" y="68" width="136" height="64" rx="10" fill="#0f172a" stroke="#10b981" stroke-width="1.6"/>
+          <text x="626" y="93" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">Recipient</text>
+          <text x="626" y="110" text-anchor="middle" fill="#34d399" font-size="9.2">ZERO FHE KEYS</text>
+          <text x="626" y="123" text-anchor="middle" fill="#94a3b8" font-size="8.8">STARK Verifier + WAL</text>
+
+          <!-- 3x Anchors -->
+          <rect x="378" y="192" width="126" height="54" rx="9" fill="#0f172a" stroke="#f59e0b" stroke-width="1.3"/>
+          <text x="441" y="214" text-anchor="middle" fill="#fbbf24" font-size="11" font-weight="700">3&times; Quorum Anchors</text>
+          <text x="441" y="232" text-anchor="middle" fill="#94a3b8" font-size="9">Self-Healing 2-of-3</text>
+
+          <!-- 3x Custodians -->
+          <rect id="svg-c1" x="526" y="192" width="66" height="54" rx="9" fill="#0f172a" stroke="#10b981" stroke-width="1.5"/>
+          <text x="559" y="216" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="700">Cust 1</text>
+          <text id="svg-c1-t" x="559" y="233" text-anchor="middle" fill="#34d399" font-size="8.5">HONEST</text>
+
+          <rect x="598" y="192" width="66" height="54" rx="9" fill="#0f172a" stroke="#10b981" stroke-width="1.5"/>
+          <text x="631" y="216" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="700">Cust 2</text>
+          <text x="631" y="233" text-anchor="middle" fill="#34d399" font-size="8.5">HONEST</text>
+
+          <rect x="670" y="192" width="66" height="54" rx="9" fill="#0f172a" stroke="#10b981" stroke-width="1.5"/>
+          <text x="703" y="216" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="700">Cust 3</text>
+          <text x="703" y="233" text-anchor="middle" fill="#34d399" font-size="8.5">HONEST</text>
+        </svg>
+        <div class="muted" id="topo-endpoints">REST: -- | UDP LoRa: -- | Prometheus: --</div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Competitive Architecture Position</h2>
+          <span class="tag">NIST CNSA 2.0 Ready</span>
+        </div>
+        <table>
+          <thead>
+            <tr><th>Security / Ops Guarantee</th><th>Cloud TEEs</th><th>Interactive MPC</th><th>Sovereign Mesh v1.1</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Zero silicon/cloud trust</td><td style="color:#fb7185">No</td><td>Yes</td><td style="color:#34d399"><b>Yes (Pure Math)</b></td></tr>
+            <tr><td>Fire-and-forget edge (`48 B`)</td><td>Yes</td><td style="color:#fb7185">No (Rounds)</td><td style="color:#34d399"><b>Yes (LoRa SF12)</b></td></tr>
+            <tr><td>End-to-end Post-Quantum</td><td>Partial</td><td>Rare</td><td style="color:#34d399"><b>FIPS 203/204 + STARK</b></td></tr>
+            <tr><td>Byzantine custodian catch</td><td>Attestation</td><td>Expensive</td><td style="color:#34d399"><b>17.4 ms PQ STARK</b></td></tr>
+            <tr><td>200-entity CPU latency</td><td>&lt;10 ms</td><td>Sec&ndash;Min WAN</td><td style="color:#38bdf8"><b>~2.1&ndash;3.0 s AVX2</b></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 2: BLIND SERVER SPLIT-SCREEN -->
+  <section id="view-blind" class="view">
+    <div class="grid3">
+      <div class="card">
+        <div class="card-head"><h2>1. Contributor Edge</h2><span class="tag">mesh_edge.dll C-FFI</span></div>
+        <p class="muted">Adjust the private contributor value. Your local edge library seals it into a fixed <b>48 B PASTA-3</b> LoRa SF12 wire frame and a <b>124 B Ascon-AEAD128</b> packet in microseconds.</p>
+        <div>
+          <label for="edge-reading">Private Value (e.g., Hourly Rate USD, Heart Rate, Exposure)</label>
+          <input id="edge-reading" type="number" value="185" min="0" max="65536" oninput="encodeEdge()">
+        </div>
+        <button class="btn-sky" onclick="encodeEdge()">Re-Encode Fresh Nonce via C-FFI</button>
+        <div class="muted" id="edge-meta">--</div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>2. Untrusted Cloud View</h2><span class="tag warn">ZERO PLAINTEXT</span></div>
+        <p class="muted">Exact wire bytes seen by the untrusted relay/cloud Gateway. No sensor key or FHE secret key exists on this host.</p>
+        <div class="legend">
+          <span class="wf-id">source_id(4)</span>
+          <span class="wf-meta">epoch+ctr(8)</span>
+          <span class="wf-nonce">nonce(16)</span>
+          <span class="wf-ct">sym_ct(4)</span>
+          <span class="wf-mac">MAC(16)</span>
+        </div>
+        <div class="wire-frame" id="hex-pasta">--</div>
+        <div>
+          <label>Track 1 Ascon-AEAD128 (124 B &rarr; 3 &times; 51 B RFC 9011 SCHC Tiles)</label>
+          <div class="codebox" style="max-height:130px" id="hex-ascon">--</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>3. Recipient Aggregate</h2><span class="tag ok">INDIVIDUAL SLOTS ZEROED</span></div>
+        <p class="muted">Execute real <b>200-sensor</b> full 4-round PASTA-3 transciphering + BFV Galois slot-sum collapse. Slots <code>1..199</code> are multiplied by <code>0</code> before decryption.</p>
+        <button class="btn-emerald" id="btn-pasta" onclick="runPasta()">Run Live 200-Sensor PASTA-3 Collapse</button>
+        <div class="kpi-val" style="color:#34d399" id="pasta-sum">&mdash;</div>
+        <div class="slot-strip" id="slot-strip"></div>
+        <div class="codebox" style="max-height:140px" id="pasta-log">Click above to run full 4-round PASTA-3 + Galois collapse (~3.0 s)...</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 3: BYZANTINE CHEAT & CATCH -->
+  <section id="view-byzantine" class="view">
+    <div class="card">
+      <div class="card-head">
+        <h2>2-of-3 Dealerless DKG Custodian Quorum &mdash; Byzantine Cheat &amp; Catch</h2>
+        <span class="tag">PartialDecryptAir (&gt;134-bit PQ Soundness)</span>
+      </div>
+      <p class="muted">Compromise Custodian 1 to inject the stealthiest possible attack: <code>+999 * DELTA</code> exclusively on <code>SUM_SLOT</code> (zero BFV noise increase!). Submitting a live 200-sensor cohort proves the Recipient's <b>17.4 ms PQ STARK</b> catches Custodian 1 and automatically settles the exact uncorrupted sum using honest Custodians 2 &amp; 3.</p>
+      <div class="cust-row">
+        <div class="cust-card honest" id="cust-1">
+          <div class="cust-title"><span>Custodian 1</span><span class="tag ok" id="cust-1-tag">HONEST</span></div>
+          <div class="muted" style="margin-top:6px;" id="cust-1-meta">Ops: 0 &bull; Cert serial: --</div>
+        </div>
+        <div class="cust-card honest" id="cust-2">
+          <div class="cust-title"><span>Custodian 2</span><span class="tag ok">HONEST</span></div>
+          <div class="muted" style="margin-top:6px;" id="cust-2-meta">Ops: 0 &bull; Cert serial: --</div>
+        </div>
+        <div class="cust-card honest" id="cust-3">
+          <div class="cust-title"><span>Custodian 3</span><span class="tag ok">HONEST</span></div>
+          <div class="muted" style="margin-top:6px;" id="cust-3-meta">Ops: 0 &bull; Cert serial: --</div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn-rose" id="btn-byz" onclick="toggleByzantine()">Compromise Custodian 1 (+999*DELTA Bias)</button>
+        <button class="btn-sky" id="btn-cohort" onclick="runCohort()">Submit Live 200-Sensor Track 1 Cohort</button>
+      </div>
+      <div class="codebox" id="byz-log">Ready. Toggle Custodian 1 compromise and submit a live 200-sensor PQ STARK cohort...</div>
+    </div>
+  </section>
+
+  <!-- VIEW 4: CRYPTOGRAPHIC CLEAN ROOM STUDIO -->
+  <section id="view-cleanroom" class="view">
+    <div class="grid2">
+      <div class="card">
+        <div class="card-head">
+          <h2>Enterprise Clean Room Query Studio</h2>
+          <span class="tag">BFV Vectorized + 2-of-3 PQ STARK</span>
+        </div>
+        <p class="muted">Run live privacy-governed analytics across sole proprietors, clinical sites, or consortium banks. Every query is encrypted under the active dealerless DKG key and decrypted by zero-key Recipient + 2-of-3 custodians.</p>
+        <div>
+          <label for="bench-vals">Honest Contributor Values (comma-separated, e.g., hourly rates USD)</label>
+          <input id="bench-vals" type="text" value="150, 185, 210, 175, 195">
+        </div>
+        <label class="switch-row">
+          <input type="checkbox" id="chk-poison" checked>
+          <span>Inject malicious participant submitting <b>+99,999</b> poisoning value</span>
+        </label>
+        <div class="btn-row">
+          <button class="btn-sky" onclick="runFedAvg(false)">DP-FedAvg (&epsilon; = 1.5)</button>
+          <button class="btn-emerald" onclick="runRidge()">Federated Ridge Regression (&epsilon; = 1.0)</button>
+          <button class="btn-emerald" onclick="runCrosstab()">Stratified 2&times;2 Crosstab (&chi;&sup2;, &epsilon; = 1.0)</button>
+          <button class="btn-ghost" onclick="runFedAvg(true)">Test k-Anon Lock (2 Users &rarr; 403)</button>
+        </div>
+        <div class="bar-group" id="poison-bars" style="display:none;">
+          <div class="bar-row"><span>Honest True Mean</span><div class="bar-bg"><div class="bar-in" id="bar-honest" style="background:#38bdf8;width:10%"></div></div><span id="val-honest">--</span></div>
+          <div class="bar-row"><span>Unprotected (+99999)</span><div class="bar-bg"><div class="bar-in" id="bar-raw" style="background:#f43f5e;width:100%"></div></div><span id="val-raw">--</span></div>
+          <div class="bar-row"><span>BFV Clipped DP Mean</span><div class="bar-bg"><div class="bar-in" id="bar-dp" style="background:#10b981;width:12%"></div></div><span id="val-dp">--</span></div>
+        </div>
+        <div class="codebox" id="cr-log">Run any template above to watch BFV clipping, Ridge Regression, chi-squared Crosstab, 403 k-anonymity, and 429 budget lock live...</div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Privacy Fuel Gauge &amp; Offline PQ Audit</h2>
+          <span class="tag ok" id="dp-badge">4.00 &epsilon; LEFT</span>
+        </div>
+        <p class="muted">Crash-safe Differential Privacy ledger persisted atomically to <code>dp_budgets.json</code> (survives Gateway <code>SIGKILL</code>+restart). Exhausting budget enforces <b>HTTP 429</b> fail-closed.</p>
+        <div class="gauge-track"><div class="gauge-fill" id="dp-fill" style="width:100%"></div></div>
+        <div style="display:flex;justify-content:space-between;" class="muted">
+          <span id="dp-text">Remaining: 4.00 / 4.00 &epsilon;</span>
+          <span id="dp-k">k-Anonymity Floor: &ge; 4</span>
+        </div>
+        <hr style="border:none;border-top:1px solid var(--border);">
+        <div class="btn-row">
+          <button class="btn-emerald" onclick="verifyAudit()">Export &amp; Offline-Verify PQ Audit Bundle</button>
+          <span class="muted" id="audit-count">Receipts logged: 0</span>
+        </div>
+        <div class="codebox" id="audit-log">Click above after running clean-room queries to export and independently verify every Hybrid Ed25519 (64B) + NIST FIPS 204 ML-DSA-65 (3,309B) receipt offline...</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 5: SERVICING & OPERATOR CONSOLE -->
+  <section id="view-servicing" class="view">
+    <div class="grid2-eq" style="margin-bottom:16px;">
+      <div class="card">
+        <div class="card-head"><h2>Live Key, PKI &amp; Backup Servicing</h2><span class="tag ok">ZERO DOWNTIME</span></div>
+        <p class="muted">Execute live Day-2 production operations against the running 9-role cluster over Hybrid PQ mTLS.</p>
+        <div class="btn-row">
+          <button class="btn-sky" onclick="rotateDkg()">Run Live FIPS-203 DKG Rotation</button>
+          <button class="btn-emerald" onclick="rotateCerts()">Rotate All mTLS Certs Live</button>
+          <button class="btn-ghost" onclick="runBackup()">Take Online WAL Backup</button>
+        </div>
+        <div class="codebox" id="ops-log">Ready for live servicing commands...</div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Live Device Fleet Revocation</h2><span class="tag" id="fleet-badge">200 ACTIVE</span></div>
+        <p class="muted">Immediately revoke a compromised field sensor across Source &amp; Gateway (fail-closed) or re-enroll with freshly rotated keys.</p>
+        <div style="display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:end;">
+          <div>
+            <label for="dev-id">Edge Sensor ID (0 &ndash; 199)</label>
+            <input id="dev-id" type="number" value="5" min="0" max="199">
+          </div>
+          <button class="btn-rose" onclick="manageDevice('revoke')">Revoke Live</button>
+          <button class="btn-emerald" onclick="manageDevice('enroll')">Re-Enroll Live</button>
+        </div>
+        <div class="codebox" style="max-height:140px" id="dev-log">Active devices: 200 / 200</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>Live Prometheus <code>/metrics</code> Feed</h2>
+        <button class="btn-ghost" onclick="loadMetrics()">Refresh Metrics</button>
+      </div>
+      <div class="codebox" id="metrics-box" style="max-height:240px">Click "Refresh Metrics" to scrape live Prometheus SLO, SIMD ISA, and KMS provider telemetry...</div>
+    </div>
+  </section>
+</div>
+
+<script>
+let byzEnabled = false;
+
+function showView(id, el) {
+  document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('view-' + id).classList.add('active');
+  if (id === 'servicing') loadMetrics();
+}
+
+async function api(method, path, body) {
+  const res = await fetch(path, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+  return res.json();
+}
+
+function renderSlotStrip(sumVal, zeroed) {
+  const el = document.getElementById('slot-strip');
+  let html = '';
+  for (let i = 0; i < 10; i++) {
+    if (i === 0) {
+      html += `<div class="slot-cell sum">s[0]<br>${sumVal === null ? '?' : sumVal}</div>`;
+    } else if (i === 9) {
+      html += `<div class="slot-cell ${zeroed ? 'zeroed' : ''}">s[199]<br>${zeroed ? '0x00' : 'enc'}</div>`;
+    } else {
+      html += `<div class="slot-cell ${zeroed ? 'zeroed' : ''}">s[${i}]<br>${zeroed ? '0x00' : 'enc'}</div>`;
+    }
+  }
+  el.innerHTML = html;
+}
+
+function updateGauge(budget, auditCount) {
+  if (!budget) return;
+  const pct = Math.max(0, Math.min(100, (budget.epsilon_remaining / budget.epsilon_total) * 100));
+  const fill = document.getElementById('dp-fill');
+  fill.style.width = pct + '%';
+  fill.classList.toggle('low', pct <= 30);
+  document.getElementById('dp-text').textContent =
+    `Remaining: ${budget.epsilon_remaining.toFixed(2)} / ${budget.epsilon_total.toFixed(2)} ε (spent ${budget.epsilon_spent.toFixed(2)})`;
+  document.getElementById('dp-k').textContent = `k-Anonymity Floor: ≥ ${budget.min_cohort_size}`;
+  document.getElementById('kpi-dp').textContent = `${budget.epsilon_remaining.toFixed(2)} ε`;
+  const badge = document.getElementById('dp-badge');
+  if (budget.epsilon_remaining < 0.01) {
+    badge.textContent = '429 LOCKED';
+    badge.className = 'tag err';
+  } else {
+    badge.textContent = `${budget.epsilon_remaining.toFixed(2)} ε LEFT`;
+    badge.className = 'tag ok';
+  }
+  if (auditCount !== undefined) {
+    document.getElementById('audit-count').textContent = `Receipts logged: ${auditCount}`;
+    document.getElementById('kpi-audits').textContent = `${auditCount} PQ compliance receipts`;
+  }
+}
+
+function renderCustodians(custodians) {
+  const c1 = document.getElementById('cust-1');
+  const tag1 = document.getElementById('cust-1-tag');
+  const btn = document.getElementById('btn-byz');
+  const svg1 = document.getElementById('svg-c1');
+  const svg1t = document.getElementById('svg-c1-t');
+  if (byzEnabled) {
+    c1.className = 'cust-card rogue';
+    tag1.textContent = '+999*DELTA ROGUE'; tag1.className = 'tag err';
+    btn.textContent = 'Restore Custodian 1 to Honest'; btn.className = 'btn-ghost';
+    svg1.setAttribute('stroke', '#f43f5e'); svg1t.textContent = 'ROGUE!'; svg1t.setAttribute('fill', '#fb7185');
+  } else {
+    c1.className = 'cust-card honest';
+    tag1.textContent = 'HONEST'; tag1.className = 'tag ok';
+    btn.textContent = 'Compromise Custodian 1 (+999*DELTA Bias)'; btn.className = 'btn-rose';
+    svg1.setAttribute('stroke', '#10b981'); svg1t.textContent = 'HONEST'; svg1t.setAttribute('fill', '#34d399');
+  }
+  if (Array.isArray(custodians)) {
+    custodians.forEach((c, i) => {
+      const m = document.getElementById(`cust-${i + 1}-meta`);
+      if (m && c) m.textContent = `Ops: ${c.decrypt_ops} • Cert serial: #${c.active_cert_serial} • Keys: ${c.track1_keys}`;
+    });
+  }
+}
+
+async function refreshState() {
+  try {
+    const s = await api('GET', '/api/state');
+    document.getElementById('chip-status').innerHTML = '<span class="dot pulse"></span>9 LIVE ROLES READY';
+    document.getElementById('chip-isa').textContent = `ISA: ${s.health.simd_isa} (${s.health.rayon_threads}T)`;
+    document.getElementById('chip-kms').textContent = `KMS: ${s.health.kms_provider}`;
+    const keyId = s.status.gateway?.active_fhe_key_id || '--';
+    document.getElementById('chip-dkg').textContent = `DKG: ${keyId.slice(0, 12)}…`;
+    document.getElementById('topo-endpoints').textContent =
+      `REST: ${s.endpoints.rest}  |  UDP LoRa: ${s.endpoints.udp_lora}  |  Metrics: ${s.endpoints.metrics}`;
+
+    const actDev = s.status.gateway?.active_devices ?? 200;
+    document.getElementById('kpi-devices').textContent = `${actDev} active enrolled sensors`;
+    document.getElementById('fleet-badge').textContent = `${actDev} ACTIVE`;
+    if (s.health.prove_p95_ms > 0) {
+      document.getElementById('kpi-prove').textContent = `${(s.health.prove_p95_ms / 1000).toFixed(2)} s`;
+    }
+    if (s.health.verify_p95_ms > 0) {
+      document.getElementById('kpi-verify').textContent = `Gateway verify ${s.health.verify_p95_ms.toFixed(1)} ms (128-bit PQ)`;
+    }
+    const rec = s.status.recipient || {};
+    document.getElementById('kpi-settled').textContent = `${rec.grant_consumptions || 0} / ${rec.pasta_settlements || 0}`;
+    document.getElementById('kpi-sum').textContent = `T1 sum: ${rec.cumulative_sum || 0} • T2 sum: ${rec.pasta_cumulative_sum || 0}`;
+
+    byzEnabled = !!s.byzantine_enabled;
+    renderCustodians(s.status.custodians);
+    updateGauge(s.budget, s.audit_count);
+  } catch (e) {
+    document.getElementById('chip-status').textContent = 'OFFLINE';
+  }
+}
+
+async function encodeEdge() {
+  const val = parseInt(document.getElementById('edge-reading').value || '0', 10);
+  const r = await api('POST', '/api/demo/edge-encode', { reading: val });
+  const h = r.track2_pasta_hex;
+  // Color-coded 48-byte PASTA-3 layout: source_id(8 hex) | epoch+ctr(16 hex) | nonce(32 hex) | sym_ct(8 hex) | MAC(32 hex)
+  document.getElementById('hex-pasta').innerHTML =
+    `<span class="wf-id">${h.slice(0,8)}</span>` +
+    `<span class="wf-meta">${h.slice(8,24)}</span>` +
+    `<span class="wf-nonce">${h.slice(24,56)}</span>` +
+    `<span class="wf-ct">${h.slice(56,64)}</span>` +
+    `<span class="wf-mac">${h.slice(64,96)}</span>`;
+  document.getElementById('hex-ascon').textContent =
+    `124 B Packet: ${r.track1_ascon_hex}\n\n` +
+    r.schc_tiles_hex.map((t, i) => `SCHC tile[${i}] (${t.length/2} B): ${t}`).join('\n');
+  document.getElementById('edge-meta').textContent =
+    `Reading ${r.reading} -> 48 B PASTA-3 (66 B UDP datagram) + 124 B Ascon (${r.schc_tile_count} LoRa SF12 tiles)`;
+}
+
+async function runPasta() {
+  const btn = document.getElementById('btn-pasta');
+  btn.disabled = true;
+  document.getElementById('pasta-log').textContent = 'Running 4-round PASTA-3 homomorphic transciphering + BFV Galois collapse on 200 sensors...';
+  try {
+    const base = parseInt(document.getElementById('edge-reading').value || '45', 10) % 200;
+    const r = await api('POST', '/api/demo/submit-pasta', { base_reading: base });
+    document.getElementById('pasta-sum').textContent = `SUM = ${r.decrypted_sum}`;
+    renderSlotStrip(r.decrypted_sum, r.individual_slots_zeroed);
+    document.getElementById('pasta-log').textContent =
+      `Sensors aggregated     : ${r.sensor_count}\n` +
+      `PASTA-3 transcipher    : ${r.transcipher_ms.toFixed(1)} ms\n` +
+      `BFV Galois collapse    : ${r.galois_collapse_ms.toFixed(1)} ms\n` +
+      `Individual slots 1..199: ${r.individual_slots_zeroed ? 'CRYPTOGRAPHICALLY ZEROED (TRUE)' : 'FALSE'}\n` +
+      `Decrypted aggregate    : ${r.decrypted_sum} (mod 65537)\n` +
+      `Hybrid Ed25519 + FIPS-204 ML-DSA-65 ACK verified!`;
+    await refreshState();
+  } finally { btn.disabled = false; }
+}
+
+async function toggleByzantine() {
+  const r = await api('POST', '/api/demo/byzantine', { enable: !byzEnabled });
+  byzEnabled = !!r.byzantine_enabled;
+  await refreshState();
+  document.getElementById('byz-log').textContent = r.message;
+}
+
+async function runCohort() {
+  const btn = document.getElementById('btn-cohort');
+  btn.disabled = true;
+  document.getElementById('byz-log').textContent =
+    'Proving 200-sensor AsconBatchAir + GrecoRlweAir PQ STARK (~2.1 s) & verifying 2-of-3 Custodian PQ STARK partial decryptions...';
+  try {
+    const r = await api('POST', '/api/demo/submit-cohort', { base_reading: 1200 });
+    const headline = r.byzantine_caught_and_healed
+      ? '[BYZANTINE CAUGHT & AUTO-HEALED] Custodian 1 (+999*DELTA) REJECTED by 17 ms PQ STARK -> Honest {Custodian 2, Custodian 3} settled exact sum!'
+      : '[VERIFIED] 2-of-3 Custodian PQ STARK partial decryptions verified cleanly.';
+    document.getElementById('byz-log').textContent =
+      `${headline}\n\n` +
+      `Cohort counter   : #${r.counter}\n` +
+      `PQ STARK prove   : ${r.prove_ms.toFixed(1)} ms (${r.cells} x 64 KiB cells)\n` +
+      `End-to-end settle: ${r.end_to_end_ms.toFixed(1)} ms\n` +
+      `Expected sum     : ${r.expected_sum}\n` +
+      `Settled sum      : ${r.settled_sum} (${r.exact_match ? 'EXACT MATCH — ZERO BIAS' : 'MISMATCH'})\n` +
+      `Active DKG key   : ${r.fhe_key_prefix}...`;
+    await refreshState();
+  } finally { btn.disabled = false; }
+}
+
+async function runFedAvg(testKAnon) {
+  const vals = document.getElementById('bench-vals').value.split(',').map(s => parseFloat(s.trim())).filter(n => !isNaN(n));
+  const poison = document.getElementById('chk-poison').checked;
+  const log = document.getElementById('cr-log');
+  log.textContent = 'Encrypting vectors under active dealerless DKG key + querying 2-of-3 PQ STARK custodians...';
+  const r = await api('POST', '/api/demo/fedavg', { values: vals, include_poisoner: poison, epsilon: 1.5, test_k_anon: testKAnon });
+  updateGauge(r.budget, r.budget?.audit_receipts_count);
+  if (r.http_status === 403) {
+    log.textContent = `HTTP 403 FORBIDDEN (k-Anonymity Floor Triggered)\n${r.error}`;
+  } else if (r.http_status === 429) {
+    log.textContent = `HTTP 429 TOO MANY REQUESTS (Differential Privacy Budget Exhausted)\n${r.error}\n\nClick "Reset Session" to start a fresh demo budget.`;
+  } else if (r.http_status === 200) {
+    document.getElementById('poison-bars').style.display = 'flex';
+    const maxV = Math.max(Math.abs(r.unprotected_poisoned_mean), Math.abs(r.dp_clipped_mean), Math.abs(r.raw_honest_mean), 1);
+    document.getElementById('bar-honest').style.width = `${Math.max(4, (Math.abs(r.raw_honest_mean)/maxV)*100)}%`;
+    document.getElementById('bar-raw').style.width = `${Math.max(4, (Math.abs(r.unprotected_poisoned_mean)/maxV)*100)}%`;
+    document.getElementById('bar-dp').style.width = `${Math.max(4, (Math.abs(r.dp_clipped_mean)/maxV)*100)}%`;
+    document.getElementById('val-honest').textContent = r.raw_honest_mean;
+    document.getElementById('val-raw').textContent = r.unprotected_poisoned_mean;
+    document.getElementById('val-dp').textContent = r.dp_clipped_mean;
+    log.textContent =
+      `HTTP 200 OK — Hybrid Ed25519 + NIST FIPS 204 ML-DSA-65 Receipt Issued\n` +
+      `Query ID                  : ${r.receipt.query_id}\n` +
+      `Contributors              : ${r.submitted_count} (${r.poisoner_injected ? 'INCLUDES +99,999 POISONER' : 'all honest'})\n` +
+      `BFV L∞-clipped DP mean    : ${r.dp_clipped_mean} (clip ±${r.clip_bound}) vs Unprotected ${r.unprotected_poisoned_mean}\n` +
+      `DP charged / remaining    : ${r.receipt.epsilon_charged} ε / ${r.receipt.epsilon_remaining.toFixed(2)} ε`;
+  }
+}
+
+async function runRidge() {
+  const log = document.getElementById('cr-log');
+  log.textContent = 'Aggregating encrypted (X^T X, X^T y) sufficient statistics across 4 sites via 2-of-3 PQ STARK custodians...';
+  const r = await api('POST', '/api/demo/ridge', { epsilon: 1.0 });
+  updateGauge(r.budget, r.budget?.audit_receipts_count);
+  if (r.http_status === 200) {
+    const res = r.receipt.result_json;
+    log.textContent =
+      `HTTP 200 OK — Federated Ridge Regression (Gaussian DP)\n` +
+      `Query ID        : ${r.receipt.query_id}\n` +
+      `Sites / Samples : ${res.sites} sites / ${res.total_samples} total rows\n` +
+      `Ridge lambda    : ${res.ridge_lambda}\n` +
+      `DP coefficients : [${res.dp_coefficients.map(v => v.toFixed(3)).join(', ')}]\n` +
+      `DP remaining    : ${r.receipt.epsilon_remaining.toFixed(2)} ε`;
+  } else {
+    log.textContent = `HTTP ${r.http_status}: ${r.error}`;
+  }
+}
+
+async function runCrosstab() {
+  const log = document.getElementById('cr-log');
+  log.textContent = 'Aggregating encrypted 2x2 contingency tables across 4 sites via 2-of-3 PQ STARK custodians...';
+  const r = await api('POST', '/api/demo/crosstab', { epsilon: 1.0 });
+  updateGauge(r.budget, r.budget?.audit_receipts_count);
+  if (r.http_status === 200) {
+    const res = r.receipt.result_json;
+    const c = res.dp_counts.map(v => v.toFixed(1));
+    log.textContent =
+      `HTTP 200 OK — Stratified 2x2 Clinical/GWAS Crosstab (Laplace DP)\n` +
+      `Query ID           : ${r.receipt.query_id}\n` +
+      `Row 0 (Control)    : [ ${c[0]},  ${c[1]} ]\n` +
+      `Row 1 (Treatment)  : [ ${c[2]},  ${c[3]} ]\n` +
+      `Pearson chi-squared: ${res.pearson_chi_squared.toFixed(2)}\n` +
+      `DP remaining       : ${r.receipt.epsilon_remaining.toFixed(2)} ε`;
+  } else {
+    log.textContent = `HTTP ${r.http_status}: ${r.error}`;
+  }
+}
+
+async function verifyAudit() {
+  const log = document.getElementById('audit-log');
+  log.textContent = 'Exporting compliance audit bundle and running offline Hybrid Ed25519 + FIPS-204 ML-DSA-65 verification...';
+  const r = await api('POST', '/api/demo/verify-audit', {});
+  log.textContent =
+    `${r.verify_message}\n\n` +
+    `Receipts verified: ${r.receipt_count}\n` +
+    r.receipts_summary.map(x =>
+      `  • ${x.query_id} | ${x.template} | k=${x.cohort_size} | ε=${x.epsilon_charged} | Ed25519=${x.ed_sig_bytes}B + ML-DSA-65=${x.pq_sig_bytes}B`
+    ).join('\n');
+}
+
+async function rotateDkg() {
+  const btn = document.getElementById('btn-top-dkg');
+  btn.disabled = true; btn.textContent = 'Running FIPS-203 DKG…';
+  try {
+    const r = await api('POST', '/api/demo/rotate-dkg', {});
+    document.getElementById('ops-log').textContent =
+      `LIVE INTERACTIVE FIPS-203 KEM DEALERLESS DKG COMPLETE (${r.elapsed_ms} ms)\nManifest v${r.manifest_v}\nNew Joint Public Key: ${r.new_key_id}\n(Zero single host ever materialized the joint FHE secret key.)`;
+    await refreshState();
+  } finally { btn.disabled = false; btn.textContent = 'Rotate Key (FIPS-203 DKG)'; }
+}
+
+async function rotateCerts() {
+  document.getElementById('ops-log').textContent = 'Hot-swapping mTLS leaf certificates across all 6 role types...';
+  const r = await api('POST', '/api/ops/rotate-certs', {});
+  document.getElementById('ops-log').textContent = `Zero-downtime mTLS Rotation Complete (${r.elapsed_ms} ms):\n${r.output}`;
+  await refreshState();
+}
+
+async function runBackup() {
+  document.getElementById('ops-log').textContent = 'Taking non-blocking online ACID WAL snapshot...';
+  const r = await api('POST', '/api/ops/backup', {});
+  document.getElementById('ops-log').textContent = `Online Backup Complete:\n${r.output}\nFiles: ${r.files.join(', ')}`;
+}
+
+async function manageDevice(action) {
+  const sid = parseInt(document.getElementById('dev-id').value || '5', 10);
+  const r = await api('POST', '/api/ops/device', { action, source_id: sid });
+  document.getElementById('dev-log').textContent = r.output;
+  await refreshState();
+}
+
+async function loadMetrics() {
+  const r = await api('GET', '/api/ops/metrics');
+  document.getElementById('metrics-box').textContent = r.metrics;
+}
+
+async function resetDemo() {
+  const btn = document.getElementById('btn-top-reset');
+  btn.disabled = true;
+  try {
+    await api('POST', '/api/demo/reset', {});
+    await refreshState();
+    document.getElementById('poison-bars').style.display = 'none';
+    document.getElementById('cr-log').textContent = 'Session reset with fresh DP budget.';
+    document.getElementById('audit-log').textContent = 'Audit ledger reset.';
+  } finally { btn.disabled = false; }
+}
+
+renderSlotStrip(null, false);
+refreshState();
+encodeEdge();
+</script>
+</body>
+</html>

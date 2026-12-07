@@ -1,0 +1,53 @@
+# Sovereign Mesh — Envoy TLS 1.3 Termination & Rate-Limiting Sidecar for Clean Room REST (:28080)
+static_resources:
+  listeners:
+    - name: cleanroom_https_ingress
+      address:
+        socket_address: { address: 0.0.0.0, port_value: 8443 }
+      filter_chains:
+        - transport_socket:
+            name: envoy.transport_sockets.tls
+            typed_config:
+              "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.DownstreamTlsContext
+              common_tls_context:
+                tls_params: { tls_minimum_protocol_version: TLSv1_3 }
+                tls_certificates:
+                  - certificate_chain: { filename: "/etc/smesh/tls/server.crt" }
+                    private_key: { filename: "/etc/smesh/tls/server.key" }
+          filters:
+            - name: envoy.filters.network.http_connection_manager
+              typed_config:
+                "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+                stat_prefix: cleanroom_ingress
+                route_config:
+                  name: cleanroom_routes
+                  virtual_hosts:
+                    - name: cleanroom_api
+                      domains: ["*"]
+                      routes:
+                        - match: { prefix: "/api/v1/" }
+                          route:
+                            cluster: smesh_gateway_rest
+                            timeout: 45s
+                http_filters:
+                  - name: envoy.filters.http.local_ratelimit
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.filters.http.local_ratelimit.v3.LocalRateLimit
+                      stat_prefix: cleanroom_ratelimit
+                      token_bucket: { max_tokens: 120, tokens_per_fill: 60, fill_interval: 60s }
+                      filter_enabled: { runtime_key: local_rate_limit_enabled, default_value: { numerator: 100, denominator: HUNDRED } }
+                      filter_enforced: { runtime_key: local_rate_limit_enforced, default_value: { numerator: 100, denominator: HUNDRED } }
+                  - name: envoy.filters.http.router
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
+  clusters:
+    - name: smesh_gateway_rest
+      connect_timeout: 5s
+      type: STRICT_DNS
+      load_assignment:
+        cluster_name: smesh_gateway_rest
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address: { address: 127.0.0.1, port_value: 28080 }

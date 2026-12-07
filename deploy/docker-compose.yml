@@ -1,0 +1,106 @@
+# Full 9-Service Distributed Production Topology for Sovereign Mesh
+#
+# Runs 9 isolated OS containers over Hybrid PQ mTLS (TLS 1.3 + ML-KEM-768 + Ascon-AEAD128):
+#   - 3x External Quorum Anchors (`anchor1..3`, survives 1 crashed anchor!)
+#   - 3x Shamir 2-of-3 Threshold Custodians (`custodian1..3`, survives 1 crashed custodian!)
+#   - 1x Zero-Secret Gateway (`gateway`, PQ STARK verifier + Track 2 PASTA-3 & Galois collapse)
+#   - 1x Zero-FHE-Key Recipient (`recipient`, delegates all decryption to 2-of-3 custodians)
+#   - 1x External-Ingestion Source (`source`, 124 B LoRa/SCHC packet intake + PQ prover)
+#
+# Usage:
+#   SMESH_MASTER_KEY_HEX=<64-hex-256bit-key> docker compose -f deploy/docker-compose.yml up --build
+
+x-common: &common
+  build:
+    context: ..
+    dockerfile: deploy/Dockerfile
+  environment:
+    - SMESH_MASTER_KEY_HEX=${SMESH_MASTER_KEY_HEX:?set 64-hex master KEK}
+    - RUST_LOG=info
+  networks: [smesh_net]
+  restart: unless-stopped
+
+services:
+  init:
+    <<: *common
+    command: ["init", "--config", "/app/config/docker-mesh.toml"]
+    volumes:
+      - ./docker-mesh.toml:/app/config/docker-mesh.toml:ro
+      - smesh_shared:/app/data
+    restart: "no"
+
+  anchor1:
+    <<: *common
+    depends_on: { init: { condition: service_completed_successfully } }
+    command: ["serve", "--config", "/app/config/docker-mesh.toml", "--role", "anchor", "--anchor-id", "1"]
+    volumes: [./docker-mesh.toml:/app/config/docker-mesh.toml:ro, smesh_shared:/app/data, smesh_anc1:/app/data/external_anchor]
+
+  anchor2:
+    <<: *common
+    depends_on: { init: { condition: service_completed_successfully } }
+    command: ["serve", "--config", "/app/config/docker-mesh.toml", "--role", "anchor", "--anchor-id", "2"]
+    volumes: [./docker-mesh.toml:/app/config/docker-mesh.toml:ro, smesh_shared:/app/data, smesh_anc2:/app/data/external_anchor]
+
+  anchor3:
+    <<: *common
+    depends_on: { init: { condition: service_completed_successfully } }
+    command: ["serve", "--config", "/app/config/docker-mesh.toml", "--role", "anchor", "--anchor-id", "3"]
+    volumes: [./docker-mesh.toml:/app/config/docker-mesh.toml:ro, smesh_shared:/app/data, smesh_anc3:/app/data/external_anchor]
+
+  custodian1:
+    <<: *common
+    depends_on: { init: { condition: service_completed_successfully } }
+    command: ["serve", "--config", "/app/config/docker-mesh.toml", "--role", "custodian", "--custodian-id", "1"]
+    volumes: [./docker-mesh.toml:/app/config/docker-mesh.toml:ro, smesh_shared:/app/data]
+
+  custodian2:
+    <<: *common
+    depends_on: { init: { condition: service_completed_successfully } }
+    command: ["serve", "--config", "/app/config/docker-mesh.toml", "--role", "custodian", "--custodian-id", "2"]
+    volumes: [./docker-mesh.toml:/app/config/docker-mesh.toml:ro, smesh_shared:/app/data]
+
+  custodian3:
+    <<: *common
+    depends_on: { init: { condition: service_completed_successfully } }
+    command: ["serve", "--config", "/app/config/docker-mesh.toml", "--role", "custodian", "--custodian-id", "3"]
+    volumes: [./docker-mesh.toml:/app/config/docker-mesh.toml:ro, smesh_shared:/app/data]
+
+  recipient:
+    <<: *common
+    depends_on: [custodian1, custodian2, custodian3]
+    command: ["serve", "--config", "/app/config/docker-mesh.toml", "--role", "recipient"]
+    volumes: [./docker-mesh.toml:/app/config/docker-mesh.toml:ro, smesh_shared:/app/data, smesh_recipient:/app/data/recipient_db]
+
+  gateway:
+    <<: *common
+    depends_on: [anchor1, anchor2, anchor3]
+    command: ["serve", "--config", "/app/config/docker-mesh.toml", "--role", "gateway"]
+    ports:
+      - "127.0.0.1:28090:28090"
+      - "127.0.0.1:28080:28080"
+      - "127.0.0.1:28081:28081/udp"
+    volumes: [./docker-mesh.toml:/app/config/docker-mesh.toml:ro, smesh_shared:/app/data, smesh_gateway:/app/data/gateway_db]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:28090/readyz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  source:
+    <<: *common
+    depends_on: { gateway: { condition: service_healthy } }
+    command: ["serve", "--config", "/app/config/docker-mesh.toml", "--role", "source"]
+    volumes: [./docker-mesh.toml:/app/config/docker-mesh.toml:ro, smesh_shared:/app/data, smesh_source:/app/data/source_db]
+
+networks:
+  smesh_net:
+    driver: bridge
+
+volumes:
+  smesh_shared:
+  smesh_anc1:
+  smesh_anc2:
+  smesh_anc3:
+  smesh_gateway:
+  smesh_recipient:
+  smesh_source:
