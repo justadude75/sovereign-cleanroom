@@ -29,7 +29,7 @@ jobs:
           cp -r docs wiki deploy stage/
           tar -czf "sovereign-cleanroom-${GITHUB_REF_NAME}-linux-x86_64.tar.gz" -C stage .
           sha256sum "sovereign-cleanroom-${GITHUB_REF_NAME}-linux-x86_64.tar.gz" sbom-cyclonedx.json > SHA256SUMS-linux.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: release-linux
           path: |
@@ -51,7 +51,7 @@ jobs:
           .\target\release\sovereign-mesh.exe verify-enterprise
           $ver = $env:GITHUB_REF_NAME.TrimStart('v')
           .\deploy\package-release.ps1 -Version $ver
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: release-windows
           path: dist/*
