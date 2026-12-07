@@ -9,7 +9,7 @@
 [![Edge SDK: MIT OR Apache-2.0](https://img.shields.io/badge/edge%20sdk-MIT%20OR%20Apache--2.0-059669.svg)](LICENSE-MIT)
 [![Rust](https://img.shields.io/badge/rust-edition%202024-111827.svg)](Cargo.toml)
 
-[Enterprise Workbench](#quick-start-enterprise-workbench--held-9-role-cluster) · [Operator Runbook](docs/OPERATOR_RUNBOOK.md) · [OTel Firewall Guide](docs/OTEL_FIREWALL_GUIDE.md) · [Clean Room API](docs/CLEAN_ROOM_GUIDE.md) · [Architecture](docs/ARCHITECTURE.md) · [Cryptography](docs/CRYPTOGRAPHY.md) · [Threat Model](docs/THREAT_MODEL.md) · [Licensing](COMMERCIAL_LICENSING.md)
+[Onboarding Guide](docs/ONBOARDING.md) · [Enterprise Control Plane](#quick-start-enterprise-control-plane--held-9-role-cluster) · [Operator Runbook](docs/OPERATOR_RUNBOOK.md) · [OTel Firewall Guide](docs/OTEL_FIREWALL_GUIDE.md) · [Architecture](docs/ARCHITECTURE.md) · [Cryptography](docs/CRYPTOGRAPHY.md) · [Threat Model](docs/THREAT_MODEL.md) · [Licensing](COMMERCIAL_LICENSING.md)
 
 </div>
 
@@ -45,7 +45,9 @@ flowchart LR
 
 ---
 
-## Quick Start: Enterprise Workbench & Held 9-Role Cluster
+## Quick Start: Enterprise Control Plane & Held 9-Role Cluster
+
+For role-specific walkthroughs (Security Auditor, Platform Operator, Consortium Analyst, Edge Engineer) and a plain-English explanation of the open-source and security boundaries, see [`docs/ONBOARDING.md`](docs/ONBOARDING.md).
 
 ### 1. Build & Run the Full Rust Test & Qualification Suite
 
