@@ -237,6 +237,159 @@ fn handle_otel_seal(body: &[u8]) -> serde_json::Value {
     })
 }
 
+fn run_self_cli(args: &[String]) -> serde_json::Value {
+    let t0 = Instant::now();
+    let Ok(exe) = std::env::current_exe() else {
+        return serde_json::json!({ "ok": false, "error": "cannot locate sovereign-mesh binary" });
+    };
+    match OsCommand::new(&exe).args(args).output() {
+        Ok(out) => {
+            let stdout = String::from_utf8_lossy(&out.stdout).trim().to_string();
+            let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
+            serde_json::json!({
+                "ok": out.status.success(),
+                "exit_code": out.status.code().unwrap_or(-1),
+                "duration_ms": t0.elapsed().as_secs_f64() * 1000.0,
+                "stdout": stdout,
+                "stderr": stderr,
+            })
+        }
+        Err(e) => serde_json::json!({ "ok": false, "error": e.to_string() }),
+    }
+}
+
+fn handle_processes_status(cfg_path: &Option<PathBuf>, held_pid: Option<u32>, gateway_hp: &str, metrics_hp: &str) -> serde_json::Value {
+    let Some(path) = cfg_path else {
+        return serde_json::json!({
+            "ok": true,
+            "mode": "external-attached",
+            "held_pid": held_pid,
+            "gateway_rest": gateway_hp,
+            "metrics_endpoint": metrics_hp,
+            "processes": [],
+        });
+    };
+    let Ok(cfg) = MeshConfig::load(path) else {
+        return serde_json::json!({ "ok": false, "error": "failed to load cluster config" });
+    };
+    let Ok(ca_sec) = load_ca_secrets(&cfg.data_dir) else {
+        return serde_json::json!({ "ok": false, "error": "failed to load CA secrets" });
+    };
+    let ca = OrgCa::from_bundle(&ca_sec.org_ca);
+    let Ok((_, tls)) = build_role_client_tls(&ca, "enterprise-ui-ops", 910_050, 300) else {
+        return serde_json::json!({ "ok": false, "error": "failed to build mTLS client" });
+    };
+    let timeout = Duration::from_secs(2);
+    let mut procs = Vec::new();
+
+    // 3x Quorum Anchors
+    for (i, addr) in cfg.anchor_addrs.iter().enumerate() {
+        let healthy = call_mtls_rpc_timeout(addr, tls.clone(), "/v1/health", &[], timeout).is_ok();
+        procs.push(serde_json::json!({
+            "role": format!("anchor-{}", i + 1),
+            "category": "Quorum Anchor",
+            "endpoint": addr,
+            "protocol": "Hybrid PQ mTLS",
+            "healthy": healthy,
+            "secrets_held": "Anchor Ed25519 Key",
+            "detail": "2-of-3 monotonic rollback & replay fencing",
+        }));
+    }
+    // 3x Dealerless Custodians
+    for (i, addr) in cfg.custodian_addrs.iter().enumerate() {
+        let status_json = call_mtls_rpc_timeout(addr, tls.clone(), "/v1/status", &[], timeout)
+            .ok()
+            .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok());
+        let healthy = status_json.is_some();
+        let key_id = status_json.as_ref().and_then(|v| v.get("active_fhe_key_id")).and_then(|v| v.as_str()).unwrap_or("—");
+        let partials = status_json.as_ref().and_then(|v| v.get("partials_served")).and_then(|v| v.as_u64()).unwrap_or(0);
+        procs.push(serde_json::json!({
+            "role": format!("custodian-{}", i + 1),
+            "category": "Threshold MHE Custodian",
+            "endpoint": addr,
+            "protocol": "Hybrid PQ mTLS",
+            "healthy": healthy,
+            "secrets_held": "1-of-3 RLWE Shamir Share",
+            "fhe_key_id": key_id,
+            "detail": format!("2-of-3 Plonky3 STARK custodian · partials_served={partials}"),
+        }));
+    }
+    // Gateway
+    let gw_json = call_mtls_rpc_timeout(&cfg.gateway_addr, tls.clone(), "/v1/status", &[], timeout)
+        .ok()
+        .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok());
+    let gw_key = gw_json.as_ref().and_then(|v| v.get("active_fhe_key_id")).and_then(|v| v.as_str()).unwrap_or("—").to_string();
+    let gw_active_devs = gw_json.as_ref().and_then(|v| v.get("active_devices")).and_then(|v| v.as_u64()).unwrap_or(200);
+    let gw_revoked = 200u64.saturating_sub(gw_active_devs);
+    let gw_manifest_v = gw_json.as_ref().and_then(|v| v.get("manifest_version")).and_then(|v| v.as_u64()).unwrap_or(1);
+    let gw_cert_serial = gw_json.as_ref().and_then(|v| v.get("active_cert_serial")).and_then(|v| v.as_u64()).unwrap_or(0);
+    procs.push(serde_json::json!({
+        "role": "gateway",
+        "category": "Untrusted Cloud Gateway",
+        "endpoint": format!("{} (REST {})", cfg.gateway_addr, gateway_hp),
+        "protocol": "Hybrid PQ mTLS + HTTPS REST",
+        "healthy": gw_json.is_some(),
+        "secrets_held": "0 FHE Secret Keys",
+        "fhe_key_id": gw_key,
+        "detail": format!("PASTA-3 + DP Governor · manifest_v={gw_manifest_v} · active_devices={gw_active_devs}/200 (revoked={gw_revoked})"),
+    }));
+    // Recipient
+    let rec_json = call_mtls_rpc_timeout(&cfg.recipient_addr, tls.clone(), "/v1/status", &[], timeout)
+        .ok()
+        .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok());
+    let settled = rec_json.as_ref().and_then(|v| v.get("pasta_settlements")).and_then(|v| v.as_u64()).unwrap_or(0);
+    let grants = rec_json.as_ref().and_then(|v| v.get("grant_consumptions")).and_then(|v| v.as_u64()).unwrap_or(0);
+    procs.push(serde_json::json!({
+        "role": "recipient",
+        "category": "Zero-Key Settlement Core",
+        "endpoint": cfg.recipient_addr,
+        "protocol": "Hybrid PQ mTLS",
+        "healthy": rec_json.is_some(),
+        "secrets_held": "0 FHE Secret Keys",
+        "fhe_key_id": gw_key,
+        "detail": format!("Verifies custodian STARKs & Hybrid PQ WAL · grants={grants} · pasta_settlements={settled}"),
+    }));
+    // Source
+    let src_json = call_mtls_rpc_timeout(&cfg.source_addr, tls.clone(), "/v1/status", &[], timeout)
+        .ok()
+        .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok());
+    procs.push(serde_json::json!({
+        "role": "source",
+        "category": "Edge Ingestion & Prover",
+        "endpoint": cfg.source_addr,
+        "protocol": "Hybrid PQ mTLS",
+        "healthy": src_json.is_some(),
+        "secrets_held": "Enrolled Edge Keys",
+        "fhe_key_id": gw_key,
+        "detail": "Ascon-AEAD128 opening + AsconBatchAir/GrecoRlweAir STARK prover",
+    }));
+
+    // Live fencing generation & cert serial from ctl status
+    let ctl_status = run_self_cli(&["ctl".into(), "status".into(), "--config".into(), path.to_string_lossy().to_string()]);
+    let parsed_ctl: serde_json::Value = ctl_status
+        .get("stdout")
+        .and_then(|s| s.as_str())
+        .and_then(|s| serde_json::from_str(s).ok())
+        .unwrap_or(serde_json::Value::Null);
+
+    serde_json::json!({
+        "ok": true,
+        "mode": "managed-held-cluster",
+        "held_pid": held_pid,
+        "config_path": path.to_string_lossy(),
+        "data_dir": cfg.data_dir.to_string_lossy(),
+        "gateway_rest": gateway_hp,
+        "metrics_endpoint": metrics_hp,
+        "active_fhe_key_id": gw_key,
+        "active_cert_serial": gw_cert_serial,
+        "manifest_version": gw_manifest_v,
+        "active_devices_count": gw_active_devs,
+        "revoked_devices_count": gw_revoked,
+        "anchor_quorum": parsed_ctl.get("anchor_quorum").cloned().unwrap_or(serde_json::Value::Null),
+        "processes": procs,
+    })
+}
+
 fn handle_live_pasta_collapse(cfg_path: &Option<PathBuf>, base_reading: u64) -> serde_json::Value {
     let Some(path) = cfg_path else {
         return serde_json::json!({
@@ -384,6 +537,81 @@ fn handle_ui_conn(stream: TcpStream, cfg: Arc<EnterpriseUiConfig>) {
                     "metrics_preview": metrics_preview,
                 }),
             );
+        }
+        ("GET", "/ui-api/processes") => {
+            let res = handle_processes_status(
+                &cfg.cluster_config_path,
+                cfg.held_cluster_pid,
+                &cfg.gateway_host_port,
+                &cfg.metrics_host_port,
+            );
+            write_json(stream, "200 OK", &res);
+        }
+        ("POST", "/ui-api/ops/rotate-fhe") => {
+            let Some(ref path) = cfg.cluster_config_path else {
+                write_json(stream, "400 Bad Request", &serde_json::json!({ "ok": false, "error": "Requires local managed cluster config" }));
+                return;
+            };
+            let res = run_self_cli(&["ctl".into(), "rotate-fhe".into(), "--config".into(), path.to_string_lossy().to_string()]);
+            write_json(stream, "200 OK", &res);
+        }
+        ("POST", "/ui-api/ops/rotate-certs") => {
+            let Some(ref path) = cfg.cluster_config_path else {
+                write_json(stream, "400 Bad Request", &serde_json::json!({ "ok": false, "error": "Requires local managed cluster config" }));
+                return;
+            };
+            let res = run_self_cli(&["ctl".into(), "rotate-certs".into(), "--config".into(), path.to_string_lossy().to_string()]);
+            write_json(stream, "200 OK", &res);
+        }
+        ("POST", "/ui-api/ops/fence-advance") => {
+            let Some(ref path) = cfg.cluster_config_path else {
+                write_json(stream, "400 Bad Request", &serde_json::json!({ "ok": false, "error": "Requires local managed cluster config" }));
+                return;
+            };
+            let res = run_self_cli(&["ctl".into(), "fence-advance".into(), "--config".into(), path.to_string_lossy().to_string()]);
+            write_json(stream, "200 OK", &res);
+        }
+        ("POST", "/ui-api/ops/device") => {
+            let Some(ref path) = cfg.cluster_config_path else {
+                write_json(stream, "400 Bad Request", &serde_json::json!({ "ok": false, "error": "Requires local managed cluster config" }));
+                return;
+            };
+            let v: serde_json::Value = serde_json::from_slice(&body).unwrap_or_default();
+            let action = v.get("action").and_then(|x| x.as_str()).unwrap_or("revoke");
+            let sid = v.get("source_id").and_then(|x| x.as_u64()).unwrap_or(0);
+            let subcmd = if action == "enroll" { "enroll-device" } else { "revoke-device" };
+            let res = run_self_cli(&[
+                "ctl".into(),
+                subcmd.into(),
+                "--config".into(),
+                path.to_string_lossy().to_string(),
+                "--source-id".into(),
+                sid.to_string(),
+            ]);
+            write_json(stream, "200 OK", &res);
+        }
+        ("POST", "/ui-api/ops/backup") => {
+            let Some(ref path) = cfg.cluster_config_path else {
+                write_json(stream, "400 Bad Request", &serde_json::json!({ "ok": false, "error": "Requires local managed cluster config" }));
+                return;
+            };
+            let ts = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_secs())
+                .unwrap_or(0);
+            let snap_dir = path.parent().unwrap_or_else(|| std::path::Path::new(".")).join(format!("backups/snap-{ts}"));
+            let _ = std::fs::create_dir_all(&snap_dir);
+            let mut res = run_self_cli(&[
+                "backup".into(),
+                "--config".into(),
+                path.to_string_lossy().to_string(),
+                "--out".into(),
+                snap_dir.to_string_lossy().to_string(),
+            ]);
+            if let Some(obj) = res.as_object_mut() {
+                obj.insert("backup_path".into(), serde_json::json!(snap_dir.to_string_lossy()));
+            }
+            write_json(stream, "200 OK", &res);
         }
         ("POST", "/ui-api/otel-seal-inspect") => {
             let res = handle_otel_seal(&body);

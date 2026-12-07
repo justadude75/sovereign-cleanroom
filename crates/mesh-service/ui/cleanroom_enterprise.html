@@ -3,30 +3,16 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Sovereign Clean Room — Enterprise Control Plane</title>
+<title>Sovereign Clean Room — Operations &amp; Deployment Console</title>
 <style>
   :root {
-    --bg: #f8fafc;
-    --surface: #ffffff;
-    --surface-subtle: #f1f5f9;
-    --border: #e2e8f0;
-    --border-strong: #cbd5e1;
-    --ink: #0f172a;
-    --ink-2: #334155;
-    --ink-3: #64748b;
-    --brand: #1d4ed8;
-    --brand-hover: #1e40af;
-    --brand-soft: #eff6ff;
-    --brand-border: #bfdbfe;
-    --green: #047857;
-    --green-soft: #ecfdf5;
-    --green-border: #a7f3d0;
-    --amber: #b45309;
-    --amber-soft: #fffbeb;
-    --amber-border: #fde68a;
-    --red: #b91c1c;
-    --red-soft: #fef2f2;
-    --red-border: #fecaca;
+    --bg: #f8fafc; --surface: #ffffff; --surface-subtle: #f1f5f9;
+    --border: #e2e8f0; --border-strong: #cbd5e1;
+    --ink: #0f172a; --ink-2: #334155; --ink-3: #64748b;
+    --brand: #1d4ed8; --brand-hover: #1e40af; --brand-soft: #eff6ff; --brand-border: #bfdbfe;
+    --green: #047857; --green-soft: #ecfdf5; --green-border: #a7f3d0;
+    --amber: #b45309; --amber-soft: #fffbeb; --amber-border: #fde68a;
+    --red: #b91c1c; --red-soft: #fef2f2; --red-border: #fecaca;
     --sidebar-w: 248px;
     --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -36,91 +22,70 @@
   .shell { display: grid; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); min-height: 100vh; }
   @media (max-width: 960px) { .shell { grid-template-columns: 1fr; } .sidebar { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); } }
 
-  /* Sidebar */
-  .sidebar {
-    background: var(--surface); border-right: 1px solid var(--border);
-    display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; padding: 18px 14px;
-  }
+  .sidebar { background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; padding: 18px 14px; }
   .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 16px; border-bottom: 1px solid var(--border); margin-bottom: 14px; }
-  .brand-mark {
-    width: 32px; height: 32px; border-radius: 8px; background: #0f172a; color: #fff;
-    display: grid; place-items: center; flex-shrink: 0;
-  }
-  .brand-name { font-weight: 700; font-size: 14px; letter-spacing: -0.01em; color: var(--ink); }
+  .brand-mark { width: 32px; height: 32px; border-radius: 8px; background: #0f172a; color: #fff; display: grid; place-items: center; flex-shrink: 0; }
+  .brand-name { font-weight: 700; font-size: 14px; letter-spacing: -0.01em; }
   .brand-sub { font-size: 11px; color: var(--ink-3); }
   .nav-section { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-3); padding: 10px 10px 6px; }
-  .nav-item {
-    display: flex; align-items: center; gap: 10px; width: 100%; border: none; background: transparent;
-    padding: 8px 10px; border-radius: 7px; font-size: 13px; font-weight: 550; color: var(--ink-2);
-    cursor: pointer; text-align: left; transition: background 0.12s, color 0.12s;
-  }
+  .nav-item { display: flex; align-items: center; gap: 10px; width: 100%; border: none; background: transparent; padding: 8px 10px; border-radius: 7px; font-size: 13px; font-weight: 550; color: var(--ink-2); cursor: pointer; text-align: left; }
   .nav-item svg { width: 16px; height: 16px; color: var(--ink-3); flex-shrink: 0; }
   .nav-item:hover { background: var(--surface-subtle); color: var(--ink); }
   .nav-item.active { background: var(--brand-soft); color: var(--brand); font-weight: 650; }
   .nav-item.active svg { color: var(--brand); }
   .nav-badge { margin-left: auto; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: var(--surface-subtle); color: var(--ink-2); font-variant-numeric: tabular-nums; }
-  .sidebar-footer { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--border); display: grid; gap: 8px; }
+  .sidebar-footer { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--border); }
   .conn-card { background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 8px; padding: 10px 11px; font-size: 11.5px; }
-  .conn-row { display: flex; align-items: center; gap: 7px; font-weight: 650; color: var(--ink); }
+  .conn-row { display: flex; align-items: center; gap: 7px; font-weight: 650; }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; flex-shrink: 0; }
   .dot.live { background: #10b981; box-shadow: 0 0 0 3px rgba(16,185,129,0.18); }
   .dot.err { background: #dc2626; }
 
-  /* Main Area */
   .main { display: flex; flex-direction: column; min-width: 0; }
-  .topbar {
-    background: var(--surface); border-bottom: 1px solid var(--border); padding: 14px 28px;
-    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
-    position: sticky; top: 0; z-index: 10;
-  }
+  .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 14px 28px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; position: sticky; top: 0; z-index: 10; }
   .page-title { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.015em; }
   .page-sub { font-size: 12.5px; color: var(--ink-3); margin-top: 1px; }
   .topbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .content { padding: 24px 28px 48px; max-width: 1240px; width: 100%; }
+  .content { padding: 24px 28px 48px; max-width: 1260px; width: 100%; }
 
-  /* Views */
   .view { display: none; gap: 18px; }
   .view.active { display: grid; }
-
-  /* Components */
   .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; }
   .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
-  .card-title { margin: 0; font-size: 14px; font-weight: 650; color: var(--ink); letter-spacing: -0.01em; }
+  .card-title { margin: 0; font-size: 14px; font-weight: 650; letter-spacing: -0.01em; }
   .card-desc { font-size: 12.5px; color: var(--ink-3); margin: 2px 0 0; }
   .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
   .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
   .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
   @media (max-width: 1080px) { .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .grid-3, .grid-2 { grid-template-columns: 1fr; } }
 
-  .metric-label { font-size: 11.5px; font-weight: 600; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.04em; }
-  .metric-val { font-size: 23px; font-weight: 700; letter-spacing: -0.02em; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .metric-label { font-size: 11px; font-weight: 650; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.04em; }
+  .metric-val { font-size: 21px; font-weight: 700; letter-spacing: -0.02em; margin-top: 4px; font-variant-numeric: tabular-nums; }
   .metric-foot { font-size: 12px; color: var(--ink-3); margin-top: 4px; }
 
-  .btn {
-    display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px; border-radius: 7px;
-    border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink);
-    font-size: 12.5px; font-weight: 600; cursor: pointer; transition: background 0.12s, border-color 0.12s;
-  }
+  .btn { display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px; border-radius: 7px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); font-size: 12.5px; font-weight: 600; cursor: pointer; }
   .btn:hover { background: var(--surface-subtle); }
   .btn-primary { background: var(--brand); border-color: var(--brand); color: #fff; }
-  .btn-primary:hover { background: var(--brand-hover); border-color: var(--brand-hover); }
+  .btn-primary:hover { background: var(--brand-hover); }
   .btn-subtle { background: var(--surface-subtle); border-color: var(--border); color: var(--ink-2); }
   .btn-outline-danger { background: var(--surface); border-color: var(--red-border); color: var(--red); }
   .btn-outline-danger:hover { background: var(--red-soft); }
   .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
-  .pill {
-    display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px;
-    font-size: 11.5px; font-weight: 600; border: 1px solid var(--border); background: var(--surface-subtle); color: var(--ink-2);
-  }
+  .pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600; border: 1px solid var(--border); background: var(--surface-subtle); color: var(--ink-2); }
   .pill-green { background: var(--green-soft); border-color: var(--green-border); color: var(--green); }
   .pill-blue { background: var(--brand-soft); border-color: var(--brand-border); color: var(--brand); }
   .pill-amber { background: var(--amber-soft); border-color: var(--amber-border); color: var(--amber); }
   .pill-red { background: var(--red-soft); border-color: var(--red-border); color: var(--red); }
 
-  .bar { height: 7px; background: var(--surface-subtle); border-radius: 999px; overflow: hidden; margin-top: 8px; }
-  .bar > span { display: block; height: 100%; background: var(--brand); border-radius: 999px; transition: width 0.25s; }
-  .bar > span.warn { background: var(--amber); }
+  .seg { display: inline-flex; background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 7px; padding: 2px; }
+  .seg button { border: none; background: transparent; padding: 5px 12px; border-radius: 5px; font-size: 12.5px; font-weight: 600; color: var(--ink-2); cursor: pointer; }
+  .seg button.active { background: var(--surface); color: var(--brand); box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+
+  input[type="text"], input[type="number"], select {
+    border: 1px solid var(--border-strong); border-radius: 7px; padding: 7px 10px; background: var(--surface); font-size: 13px; color: var(--ink); width: 100%;
+  }
+  .field-label { display: block; font-size: 11.5px; font-weight: 650; color: var(--ink-2); margin-bottom: 4px; }
 
   table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
   th { text-align: left; font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-3); padding: 9px 10px; border-bottom: 1px solid var(--border); background: var(--surface-subtle); }
@@ -128,68 +93,23 @@
   tr:last-child td { border-bottom: none; }
   .mono { font-family: var(--mono); font-size: 11.5px; }
 
-  /* Onboarding Steps */
-  .step-list { display: grid; gap: 10px; }
-  .step-row {
-    display: flex; align-items: center; gap: 14px; padding: 12px 14px; border: 1px solid var(--border);
-    border-radius: 8px; background: var(--surface);
-  }
-  .step-num {
-    width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700;
-    background: var(--surface-subtle); color: var(--ink-2); flex-shrink: 0;
-  }
-  .step-row.done .step-num { background: var(--green-soft); color: var(--green); border: 1px solid var(--green-border); }
-  .step-body { flex: 1; min-width: 0; }
-  .step-title { font-weight: 650; color: var(--ink); font-size: 13px; }
-  .step-sub { font-size: 12px; color: var(--ink-3); }
-
-  /* Topology nodes */
-  .topo-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-  @media (max-width: 960px) { .topo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  .topo-node { border: 1px solid var(--border); border-radius: 8px; padding: 12px; background: var(--bg); }
-  .topo-node strong { display: block; font-size: 13px; color: var(--ink); margin-bottom: 3px; }
-  .topo-node .meta { font-size: 11.5px; color: var(--ink-3); }
-
-  /* Job selector cards */
-  .job-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-  @media (max-width: 900px) { .job-cards { grid-template-columns: 1fr; } }
-  .job-card {
-    border: 1px solid var(--border); border-radius: 9px; padding: 14px; background: var(--surface); cursor: pointer;
-    text-align: left; transition: border-color 0.12s, background 0.12s;
-  }
-  .job-card:hover { border-color: var(--brand-border); background: var(--bg); }
-  .job-card.active { border-color: var(--brand); background: var(--brand-soft); }
-  .job-card h4 { margin: 0 0 4px; font-size: 13.5px; color: var(--ink); }
-  .job-card p { margin: 0; font-size: 12px; color: var(--ink-3); }
-
-  /* Dropzone */
-  .dropzone {
-    border: 1.5px dashed var(--border-strong); border-radius: 9px; padding: 14px 16px; background: var(--bg);
-    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-  }
-  .dropzone input[type="file"] { display: none; }
-
-  /* Collapsible raw drawer */
-  details.raw-drawer { margin-top: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); }
-  details.raw-drawer summary { padding: 9px 12px; cursor: pointer; font-size: 12px; font-weight: 600; color: var(--ink-2); user-select: none; }
-  details.raw-drawer textarea {
-    width: 100%; min-height: 170px; border: none; border-top: 1px solid var(--border); padding: 10px 12px;
-    font-family: var(--mono); font-size: 11.5px; background: var(--surface); color: var(--ink); resize: vertical;
-  }
-
-  .callout { padding: 12px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); font-size: 12.5px; }
+  .ops-bar { display: flex; gap: 8px; flex-wrap: wrap; padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); align-items: center; }
+  .callout { padding: 11px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); font-size: 12.5px; }
   .callout-green { background: var(--green-soft); border-color: var(--green-border); color: var(--green); }
   .callout-amber { background: var(--amber-soft); border-color: var(--amber-border); color: var(--amber); }
   .callout-red { background: var(--red-soft); border-color: var(--red-border); color: var(--red); }
 
-  pre.code-block { background: #0f172a; color: #e2e8f0; padding: 12px 14px; border-radius: 8px; overflow: auto; font-size: 11.5px; font-family: var(--mono); max-height: 290px; margin: 0; }
+  pre.code-block { background: #0f172a; color: #e2e8f0; padding: 12px 14px; border-radius: 8px; overflow: auto; font-size: 11.5px; font-family: var(--mono); max-height: 310px; margin: 0; }
+  .dropzone { border: 1.5px dashed var(--border-strong); border-radius: 9px; padding: 13px 15px; background: var(--bg); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .dropzone input[type="file"] { display: none; }
+  details.raw-drawer { margin-top: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); }
+  details.raw-drawer summary { padding: 9px 12px; cursor: pointer; font-size: 12px; font-weight: 600; color: var(--ink-2); user-select: none; }
+  details.raw-drawer textarea { width: 100%; min-height: 150px; border: none; border-top: 1px solid var(--border); padding: 10px 12px; font-family: var(--mono); font-size: 11.5px; background: var(--surface); color: var(--ink); }
 
-  .pipeline-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-  @media (max-width: 900px) { .pipeline-strip { grid-template-columns: 1fr; } }
-  .stage-box { border: 1px solid var(--border); border-radius: 9px; padding: 13px 14px; background: var(--bg); }
-  .stage-num { font-size: 10.5px; font-weight: 700; color: var(--brand); text-transform: uppercase; letter-spacing: 0.05em; }
-  .stage-name { font-weight: 650; font-size: 13px; margin: 2px 0 4px; color: var(--ink); }
-  .stage-desc { font-size: 12px; color: var(--ink-3); }
+  .job-card { border: 1px solid var(--border); border-radius: 9px; padding: 13px; background: var(--surface); cursor: pointer; text-align: left; }
+  .job-card.active { border-color: var(--brand); background: var(--brand-soft); }
+  .job-card h4 { margin: 0 0 3px; font-size: 13px; }
+  .job-card p { margin: 0; font-size: 12px; color: var(--ink-3); }
 
   .modal-bg { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.48); display: none; place-items: center; z-index: 40; padding: 16px; }
   .modal-bg.open { display: grid; }
@@ -205,28 +125,29 @@
       </div>
       <div>
         <div class="brand-name">Sovereign Clean Room</div>
-        <div class="brand-sub">v1.1.0 · Enterprise Control Plane</div>
+        <div class="brand-sub">v1.1.0 · Operations Console</div>
       </div>
     </div>
 
-    <div class="nav-section">Workspace</div>
-    <button class="nav-item active" id="nav-overview" onclick="setView('overview')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-      Overview &amp; Onboarding
+    <div class="nav-section">Operate &amp; Maintain</div>
+    <button class="nav-item active" id="nav-processes" onclick="setView('processes')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="6" rx="1"/><rect x="2" y="15" width="20" height="6" rx="1"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+      Processes &amp; Maintenance
+      <span class="nav-badge" id="navProcCount">9/9</span>
     </button>
-    <button class="nav-item" id="nav-otel" onclick="setView('otel')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-      OTel Firewall
+    <button class="nav-item" id="nav-deploy" onclick="setView('deploy')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+      Deploy &amp; Connect
     </button>
-    <button class="nav-item" id="nav-analytics" onclick="setView('analytics')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 5-6"/></svg>
-      Consortium Analytics
+    <button class="nav-item" id="nav-tenants" onclick="setView('tenants')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      Tenants &amp; Devices
     </button>
 
-    <div class="nav-section">Governance &amp; SRE</div>
-    <button class="nav-item" id="nav-governance" onclick="setView('governance')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-      Privacy &amp; Policy
+    <div class="nav-section">Pipelines &amp; Audit</div>
+    <button class="nav-item" id="nav-pipelines" onclick="setView('pipelines')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 5-6"/></svg>
+      Data Pipelines
     </button>
     <button class="nav-item" id="nav-audit" onclick="setView('audit')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 15l2 2 4-4"/></svg>
@@ -245,38 +166,36 @@
   <div class="main">
     <header class="topbar">
       <div>
-        <h1 class="page-title" id="topTitle">Overview &amp; Onboarding</h1>
-        <div class="page-sub" id="topSub">Live control plane bound to the held 9-role Hybrid PQ mTLS cluster</div>
+        <h1 class="page-title" id="topTitle">Processes &amp; Day-2 Maintenance</h1>
+        <div class="page-sub" id="topSub">Live health, cryptographic key state, and zero-downtime maintenance across all 9 cluster roles</div>
       </div>
       <div class="topbar-actions">
-        <span class="pill pill-green" id="topTrustBadge">Gateway Holds 0 FHE Keys</span>
-        <button class="btn" onclick="refreshCluster()">Refresh Cluster</button>
+        <span class="pill pill-green">Gateway Holds 0 FHE Keys</span>
+        <button class="btn" onclick="refreshAll()">Refresh Live State</button>
       </div>
     </header>
 
     <div class="content">
-      <!-- VIEW 1: OVERVIEW & ONBOARDING -->
-      <section class="view active" id="view-overview">
+      <!-- VIEW 1: PROCESSES & DAY-2 MAINTENANCE (DEFAULT LANDING VIEW) -->
+      <section class="view active" id="view-processes">
         <div class="grid-4">
           <div class="card">
-            <div class="metric-label">Held Cluster Topology</div>
-            <div class="metric-val" id="kpiCluster">—</div>
-            <div class="metric-foot" id="kpiClusterFoot">3 Anchors · 3 Custodians · Gateway · Recipient</div>
+            <div class="metric-label">Healthy Cluster Roles</div>
+            <div class="metric-val" id="kpiProcs">—</div>
+            <div class="metric-foot" id="kpiPidFoot">Held OS Process · Hybrid PQ mTLS</div>
           </div>
           <div class="card">
-            <div class="metric-label">Consortium DP Budget</div>
-            <div class="metric-val" id="kpiBankEps">—</div>
-            <div class="bar"><span id="kpiBankBar" style="width:0%"></span></div>
-            <div class="metric-foot" id="kpiBankFoot">consortium-bank-eu</div>
+            <div class="metric-label">Active Dealerless FHE Key</div>
+            <div class="metric-val mono" style="font-size:15px; margin-top:8px;" id="kpiFheKey">—</div>
+            <div class="metric-foot">2-of-3 RLWE Shamir · Hot-rotatable</div>
           </div>
           <div class="card">
-            <div class="metric-label">OTel Firewall Budget</div>
-            <div class="metric-val" id="kpiOtelEps">—</div>
-            <div class="bar"><span id="kpiOtelBar" style="width:0%"></span></div>
-            <div class="metric-foot">otel-firewall-prod · 0 B PII stored</div>
+            <div class="metric-label">Fencing Gen &amp; Cert Serial</div>
+            <div class="metric-val" id="kpiFenceCert">—</div>
+            <div class="metric-foot">2-of-3 Anchor Quorum · Auto-rotatable</div>
           </div>
           <div class="card">
-            <div class="metric-label">PQ Audit Receipts</div>
+            <div class="metric-label">Signed PQ Receipts</div>
             <div class="metric-val" id="kpiReceipts" style="color:var(--brand);">0</div>
             <div class="metric-foot">Ed25519 + NIST FIPS 204 ML-DSA-65</div>
           </div>
@@ -285,257 +204,261 @@
         <div class="card">
           <div class="card-head">
             <div>
-              <h2 class="card-title">Enterprise Onboarding Checklist</h2>
-              <p class="card-desc">Verify each trust boundary against the live held cluster before routing production traffic.</p>
+              <h2 class="card-title">Zero-Downtime Day-2 Maintenance Actions</h2>
+              <p class="card-desc">Every action executes directly against the held 9-role cluster over Hybrid PQ mTLS (no mock state).</p>
             </div>
-            <span class="pill pill-blue" id="onboardProgress">1 of 4 verified</span>
+            <span class="mono" style="color:var(--ink-3);" id="cfgPathMeta">—</span>
           </div>
-          <div class="step-list">
-            <div class="step-row done" id="ob-step-1">
-              <div class="step-num">1</div>
-              <div class="step-body">
-                <div class="step-title">Held 9-Role Hybrid PQ mTLS Cluster Online</div>
-                <div class="step-sub">Gateway REST, 3 Quorum Anchors, 3 Dealerless 2-of-3 RLWE Custodians, and Zero-Key Recipient verified.</div>
-              </div>
-              <span class="pill pill-green" id="ob1State">Connected</span>
-            </div>
-            <div class="step-row" id="ob-step-2">
-              <div class="step-num">2</div>
-              <div class="step-body">
-                <div class="step-title">Validate Confidential OTel Firewall &amp; In-Flight Slot Zeroing</div>
-                <div class="step-sub">Seal an OpenTelemetry OTLP/JSON export via <code>mesh-edge</code> and confirm <code>individual_slots_zeroed == true</code> on the held gateway.</div>
-              </div>
-              <button class="btn" onclick="setView('otel')">Open OTel Firewall</button>
-            </div>
-            <div class="step-row" id="ob-step-3">
-              <div class="step-num">3</div>
-              <div class="step-body">
-                <div class="step-title">Execute Multi-Organization Consortium Analytics Job</div>
-                <div class="step-sub">Run encrypted DP-FedAvg, Federated Ridge Regression, or Stratified Crosstab over structured institutional CSVs.</div>
-              </div>
-              <button class="btn" onclick="setView('analytics')">Open Analytics Studio</button>
-            </div>
-            <div class="step-row" id="ob-step-4">
-              <div class="step-num">4</div>
-              <div class="step-body">
-                <div class="step-title">Verify Fail-Closed Policy Gates &amp; Export Regulator Audit Bundle</div>
-                <div class="step-sub">Confirm cross-tenant <code>401</code> isolation, <code>403</code> k-anonymity floor, and download Hybrid PQ signed receipts.</div>
-              </div>
-              <button class="btn" onclick="setView('governance')">Open Governance</button>
-            </div>
+          <div class="ops-bar">
+            <button class="btn btn-primary" id="btnRotateFhe" onclick="runMaintenanceOp('rotate-fhe', 'Rotate FHE Key (Interactive Dealerless DKG)')">Rotate FHE Key (Live DKG)</button>
+            <button class="btn" id="btnRotateCerts" onclick="runMaintenanceOp('rotate-certs', 'Rotate Hybrid PQ mTLS Certificates')">Rotate mTLS Certs</button>
+            <button class="btn" id="btnFenceAdv" onclick="runMaintenanceOp('fence-advance', 'Advance Monotonic Fencing Generation')">Advance Fencing Gen</button>
+            <button class="btn" id="btnBackup" onclick="runMaintenanceOp('backup', 'Create Non-Blocking Online WAL Backup')">Create Online Backup</button>
           </div>
+          <div id="opsResultBanner" style="margin-top:12px;"></div>
         </div>
 
         <div class="card">
           <div class="card-head">
             <div>
-              <h2 class="card-title">Held Cluster Security Boundaries</h2>
-              <p class="card-desc">Least-privilege secret isolation across the 9 running roles.</p>
+              <h2 class="card-title">Live Running Processes &amp; Cryptographic Boundaries</h2>
+              <p class="card-desc">Real-time status probed over Hybrid PQ mTLS from all 9 roles in the held deployment.</p>
             </div>
-            <span class="mono" style="color:var(--ink-3);" id="topoEndpointMeta">—</span>
+            <span class="pill pill-green" id="procHealthPill">Probing…</span>
           </div>
-          <div class="topo-grid">
-            <div class="topo-node">
-              <strong>Untrusted Gateway Proxy</strong>
-              <div class="meta">Holds <strong>0 FHE secret keys</strong>. Verifies public STARKs, evaluates 4-round PASTA-3 + Galois collapse, enforces DP &amp; bearer auth.</div>
-            </div>
-            <div class="topo-node">
-              <strong>3x Dealerless Custodians</strong>
-              <div class="meta">Each holds 1-of-3 RLWE Shamir share. Produces 128-bit PQ Plonky3 <code>PartialDecryptAir</code> STARKs; tolerates 1 Byzantine node.</div>
-            </div>
-            <div class="topo-node">
-              <strong>3x Quorum Fencing Anchors</strong>
-              <div class="meta">2-of-3 monotonic generation consensus preventing state rollback, backup replay, or stale key resurrection.</div>
-            </div>
-            <div class="topo-node">
-              <strong>Zero-Key Recipient &amp; WAL</strong>
-              <div class="meta">Verifies custodian STARKs, fails over around corrupted shares, and seals crash-safe Hybrid PQ compliance receipts.</div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- VIEW 2: CONFIDENTIAL OTEL FIREWALL -->
-      <section class="view" id="view-otel">
-        <div class="card">
-          <div class="card-head">
-            <div>
-              <h2 class="card-title">Confidential Envoy / OpenTelemetry Firewall Pipeline</h2>
-              <p class="card-desc">Inspect how row-level telemetry and PII attributes are sealed at the edge and destroyed in flight before downstream storage.</p>
-            </div>
-            <span class="pill pill-green" id="otelStatusPill">Ready to Verify</span>
-          </div>
-
-          <div class="pipeline-strip" style="margin-bottom:16px;">
-            <div class="stage-box">
-              <div class="stage-num">Stage 1 · Edge Emitter</div>
-              <div class="stage-name">OTLP/JSON Metric Extraction</div>
-              <div class="stage-desc">Reads standard OTLP payloads and strips sensitive attributes (<code>enduser.id</code>, <code>client.address</code>) before encoding.</div>
-            </div>
-            <div class="stage-box">
-              <div class="stage-num">Stage 2 · mesh-edge SDK</div>
-              <div class="stage-name">Ascon-AEAD128 &amp; 48 B PASTA-3</div>
-              <div class="stage-desc">Produces <code>124 B</code> Ascon (<code>3</code> RFC 9011 SCHC tiles) and <code>48 B</code> PASTA-3 frames with <code>0 B</code> plaintext on the wire.</div>
-            </div>
-            <div class="stage-box">
-              <div class="stage-num">Stage 3 · Held Gateway</div>
-              <div class="stage-name">4-Round PASTA-3 + Galois Collapse</div>
-              <div class="stage-desc">Homomorphically sums cohort values while zeroing individual slots (<code>individual_slots_zeroed == true</code>).</div>
-            </div>
-          </div>
-
-          <div class="dropzone" style="margin-bottom:14px;">
-            <div>
-              <strong id="otelSourceName">Loaded Dataset: CNCF OpenTelemetry Astronomy Shop (otel_astronomy_shop_otlp.json)</strong>
-              <div style="font-size:12px; color:var(--ink-3);" id="otelSourceMeta">6 microservice p95 latency points · 3 embedded PII attributes flagged for stripping</div>
-            </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <label class="btn btn-subtle">
-                Upload OTLP JSON
-                <input type="file" accept=".json,application/json" onchange="handleOtelUpload(this)" />
-              </label>
-              <button class="btn btn-primary" id="btnSealOtel" onclick="runOtelSeal()">Seal via mesh-edge</button>
-              <button class="btn btn-primary" id="btnLivePasta" onclick="runLivePastaCollapse()">Execute Live PASTA-3 Collapse</button>
-            </div>
-          </div>
-
-          <div id="otelProofBanner"></div>
-          <div id="pastaProofBanner" style="margin-top:10px;"></div>
-
-          <div style="overflow-x:auto; margin-top:14px;" id="otelTableWrap"></div>
-
-          <details class="raw-drawer">
-            <summary>Inspect or Edit Raw OTLP/JSON Payload</summary>
-            <textarea id="otlpJsonInput" spellcheck="false"></textarea>
-          </details>
-        </div>
-      </section>
-
-      <!-- VIEW 3: CONSORTIUM ANALYTICS STUDIO -->
-      <section class="view" id="view-analytics">
-        <div class="job-cards">
-          <button class="job-card active" id="jcard-fedavg" onclick="selectJob('fedavg')">
-            <h4>Federated Model Averaging (DP-FedAvg)</h4>
-            <p>Poison-resistant L∞-clipped encrypted gradient averaging across cross-border banks over 2-of-3 Plonky3 STARK custodians.</p>
-          </button>
-          <button class="job-card" id="jcard-ridge" onclick="selectJob('ridge')">
-            <h4>Multi-Bank Ridge Regression</h4>
-            <p>Encrypted normal-equations solver (XᵀX + λI)⁻¹Xᵀy across 4 regional jurisdictions without pooling borrower records.</p>
-          </button>
-          <button class="job-card" id="jcard-crosstab" onclick="selectJob('crosstab')">
-            <h4>Stratified Compliance Crosstab</h4>
-            <p>Encrypted 2×2 multi-site contingency aggregation (EPA eGRID / clinical cohorts) with calibrated Pearson χ².</p>
-          </button>
-        </div>
-
-        <div class="grid-2">
-          <div class="card">
-            <div class="card-head">
-              <div>
-                <h2 class="card-title" id="jobInputTitle">Cross-Border Bank Gradient Input</h2>
-                <p class="card-desc" id="jobInputDesc">Structured institutional dataset evaluated on the held gateway.</p>
-              </div>
-              <label class="btn btn-subtle" id="csvUploadWrap">
-                Upload CSV
-                <input type="file" accept=".csv,text/csv" onchange="handleBanksCsvUpload(this)" />
-              </label>
-            </div>
-
-            <div id="jobControlsArea"></div>
-            <div style="overflow-x:auto; margin-top:12px;" id="jobDataPreview"></div>
-
-            <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
-              <button class="btn btn-primary" id="btnRunJob" onclick="runSelectedJob()">Execute Encrypted Job on Held Gateway</button>
-            </div>
-
-            <details class="raw-drawer" id="rawCsvDrawer">
-              <summary>Inspect or Edit Raw CSV Source</summary>
-              <textarea id="banksCsvInput" spellcheck="false" onchange="renderJobInput()"></textarea>
-            </details>
-          </div>
-
-          <div class="card">
-            <div class="card-head">
-              <div>
-                <h2 class="card-title">Cryptographic Execution Result</h2>
-                <p class="card-desc">Comparison against analytical ground truth with Hybrid PQ attestation.</p>
-              </div>
-              <span class="pill pill-blue" id="jobStatusPill">Idle</span>
-            </div>
-            <div id="jobResultBox" class="callout">Select an institutional dataset and execute a job to inspect encrypted DP results and ground-truth accuracy.</div>
-            <div id="jobChartBox" style="margin-top:14px;"></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- VIEW 4: PRIVACY GOVERNANCE & POLICY -->
-      <section class="view" id="view-governance">
-        <div class="grid-2">
-          <div class="card">
-            <div class="card-head">
-              <div>
-                <h2 class="card-title">Per-Tenant Differential Privacy Accounting</h2>
-                <p class="card-desc">Fail-closed budget enforcement persisted to the held gateway WAL.</p>
-              </div>
-              <span class="pill pill-green">Fail-Closed 429 Active</span>
-            </div>
+          <div style="overflow-x:auto;">
             <table>
-              <thead><tr><th>Tenant ID</th><th>ε Spent / Total</th><th>Queries</th><th>k-Floor</th><th>Isolation</th></tr></thead>
-              <tbody id="govTenantTable"></tbody>
+              <thead>
+                <tr>
+                  <th>Process Role</th>
+                  <th>Category</th>
+                  <th>Endpoint</th>
+                  <th>Status</th>
+                  <th>Secrets Held</th>
+                  <th>Live Operational Detail</th>
+                </tr>
+              </thead>
+              <tbody id="procTableBody"></tbody>
             </table>
           </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: DEPLOY & CONNECT (CONFIG GENERATOR) -->
+      <section class="view" id="view-deploy">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Production Deployment Configuration Builder</h2>
+                <p class="card-desc">Customize your organization's parameters to generate ready-to-deploy configs.</p>
+              </div>
+            </div>
+            <div style="display:grid; gap:11px;">
+              <div>
+                <label class="field-label">Kubernetes Namespace / Deployment Name</label>
+                <input type="text" id="depNs" value="sovereign-cleanroom" oninput="renderDeployKit()" />
+              </div>
+              <div class="grid-2">
+                <div>
+                  <label class="field-label">Primary Tenant ID</label>
+                  <input type="text" id="depTenant" value="consortium-bank-eu" oninput="renderDeployKit()" />
+                </div>
+                <div>
+                  <label class="field-label">KMS / HSM Key Provider</label>
+                  <select id="depKms" onchange="renderDeployKit()">
+                    <option value="k8s-secret">Kubernetes Secret (SMESH_MASTER_KEY_HEX)</option>
+                    <option value="aws-kms">AWS KMS Envelope Bridge (SMESH_KMS_EXEC_CMD)</option>
+                    <option value="vault-transit">HashiCorp Vault Transit (SMESH_KMS_EXEC_CMD)</option>
+                    <option value="azure-kv">Azure Key Vault Bridge (SMESH_KMS_EXEC_CMD)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="grid-2">
+                <div>
+                  <label class="field-label">Per-Tenant DP Budget (ε Total)</label>
+                  <input type="number" id="depEps" value="12.0" step="0.5" oninput="renderDeployKit()" />
+                </div>
+                <div>
+                  <label class="field-label">Minimum Cohort Floor (k-Anonymity)</label>
+                  <input type="number" id="depK" value="4" min="2" oninput="renderDeployKit()" />
+                </div>
+              </div>
+              <div>
+                <label class="field-label">Gateway Public Hostname (for Envoy / OTel)</label>
+                <input type="text" id="depHost" value="cleanroom.internal.example.com" oninput="renderDeployKit()" />
+              </div>
+            </div>
+          </div>
 
           <div class="card">
             <div class="card-head">
               <div>
-                <h2 class="card-title">Live Policy Enforcement Verification</h2>
-                <p class="card-desc">Verify access controls directly against the live held gateway process.</p>
+                <h2 class="card-title">Generated Deployment Artifact</h2>
+                <p class="card-desc">Copy or download directly into your GitOps / CI repository.</p>
+              </div>
+              <div class="seg">
+                <button class="active" id="artBtnToml" onclick="setArtifact('toml')">sovereign-mesh.toml</button>
+                <button id="artBtnK8s" onclick="setArtifact('k8s')">Kubernetes</button>
+                <button id="artBtnOtel" onclick="setArtifact('otel')">OTel Collector</button>
+                <button id="artBtnCurl" onclick="setArtifact('curl')">Client CLI</button>
               </div>
             </div>
-            <div style="display:grid; gap:10px;">
-              <div class="step-row">
-                <div class="step-body">
-                  <div class="step-title">k-Anonymity Cohort Floor Check</div>
-                  <div class="step-sub">Submits a 2-site query below <code>min_cohort_size = 4</code>; held gateway must reject with <code>HTTP 403</code>.</div>
-                </div>
-                <button class="btn btn-outline-danger" id="btnPolicy403" onclick="runPolicy403()">Verify 403 Refusal</button>
+            <pre class="code-block" id="deployArtifactPre" style="min-height:240px;"></pre>
+            <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:10px;">
+              <button class="btn" onclick="copyDeployArtifact()">Copy to Clipboard</button>
+              <button class="btn btn-primary" onclick="downloadDeployArtifact()">Download File</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: TENANTS & EDGE DEVICE LIFECYCLE -->
+      <section class="view" id="view-tenants">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Tenant Differential Privacy Budgets &amp; Isolation</h2>
+              <p class="card-desc">Fail-closed per-tenant budget tracking persisted to the held gateway WAL.</p>
+            </div>
+            <span class="pill pill-green">Bearer + WAL Isolated</span>
+          </div>
+          <table>
+            <thead><tr><th>Tenant ID</th><th>ε Spent / Total</th><th>Queries Executed</th><th>k-Floor</th><th>Status</th></tr></thead>
+            <tbody id="govTenantTable"></tbody>
+          </table>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Edge Device Lifecycle (Enroll / Revoke)</h2>
+                <p class="card-desc">Immediately blocks compromised edge sensors at the Gateway &amp; Source over Hybrid PQ mTLS.</p>
               </div>
-              <div class="step-row">
-                <div class="step-body">
-                  <div class="step-title">Cross-Tenant Bearer Isolation Check</div>
-                  <div class="step-sub">Submits an invalid cross-tenant bearer token; held gateway must reject with <code>HTTP 401</code>.</div>
-                </div>
-                <button class="btn btn-outline-danger" id="btnPolicy401" onclick="runPolicy401()">Verify 401 Refusal</button>
+              <span class="pill pill-amber" id="revokedCountPill">Revoked: 0</span>
+            </div>
+            <div style="display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap;">
+              <div style="width:140px;">
+                <label class="field-label">Edge Device ID</label>
+                <input type="number" id="devSourceId" value="7" min="0" max="199" />
               </div>
+              <button class="btn btn-outline-danger" id="btnRevokeDev" onclick="manageDevice('revoke')">Revoke Compromised Device</button>
+              <button class="btn btn-primary" id="btnEnrollDev" onclick="manageDevice('enroll')">Re-Enroll Device</button>
+            </div>
+            <div id="deviceOpResult" style="margin-top:12px;"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Access Control &amp; Policy Gate Verification</h2>
+                <p class="card-desc">Verify fail-closed enforcement directly against the held gateway.</p>
+              </div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn btn-outline-danger" id="btnPolicy403" onclick="runPolicy403()">Verify k-Anonymity (HTTP 403)</button>
+              <button class="btn btn-outline-danger" id="btnPolicy401" onclick="runPolicy401()">Verify Cross-Tenant Isolation (HTTP 401)</button>
             </div>
             <div id="govPolicyResult" style="margin-top:12px;"></div>
           </div>
         </div>
       </section>
 
-      <!-- VIEW 5: COMPLIANCE AUDIT LEDGER & PROMETHEUS TELEMETRY -->
+      <!-- VIEW 4: DATA PIPELINES (OTEL FIREWALL + CONSORTIUM ANALYTICS) -->
+      <section class="view" id="view-pipelines">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div class="seg">
+            <button class="active" id="pipeBtnOtel" onclick="setPipeMode('otel')">Confidential OTel Firewall</button>
+            <button id="pipeBtnCons" onclick="setPipeMode('consortium')">Consortium Analytics Studio</button>
+          </div>
+          <span class="pill pill-blue">Live Execution on Held Gateway</span>
+        </div>
+
+        <div id="pipe-otel" class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Inline OpenTelemetry Confidentiality Pipeline</h2>
+              <p class="card-desc">Upload or evaluate OTLP/JSON payloads through <code>mesh-edge</code> and held-gateway 4-round PASTA-3 Galois collapse.</p>
+            </div>
+            <span class="pill pill-green" id="otelStatusPill">Ready</span>
+          </div>
+          <div class="dropzone" style="margin-bottom:12px;">
+            <div>
+              <strong id="otelSourceName">Loaded Payload: CNCF Astronomy Shop (otel_astronomy_shop_otlp.json)</strong>
+              <div style="font-size:12px; color:var(--ink-3);" id="otelSourceMeta">6 microservice p95 latency points · 3 embedded PII attributes</div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <label class="btn btn-subtle">Upload OTLP JSON<input type="file" accept=".json" onchange="handleOtelUpload(this)" /></label>
+              <button class="btn btn-primary" id="btnSealOtel" onclick="runOtelSeal()">Seal via mesh-edge</button>
+              <button class="btn btn-primary" id="btnLivePasta" onclick="runLivePastaCollapse()">Execute Live PASTA-3 Collapse</button>
+            </div>
+          </div>
+          <div id="otelProofBanner"></div>
+          <div id="pastaProofBanner" style="margin-top:10px;"></div>
+          <div style="overflow-x:auto; margin-top:12px;" id="otelTableWrap"></div>
+          <details class="raw-drawer">
+            <summary>Inspect or Edit Raw OTLP/JSON Payload</summary>
+            <textarea id="otlpJsonInput" spellcheck="false"></textarea>
+          </details>
+        </div>
+
+        <div id="pipe-consortium" style="display:none; gap:16px;">
+          <div class="grid-3">
+            <button class="job-card active" id="jcard-fedavg" onclick="selectJob('fedavg')">
+              <h4>Federated Model Averaging (DP-FedAvg)</h4>
+              <p>L∞-clipped encrypted gradient averaging over 2-of-3 Plonky3 STARK custodians.</p>
+            </button>
+            <button class="job-card" id="jcard-ridge" onclick="selectJob('ridge')">
+              <h4>Multi-Bank Ridge Regression</h4>
+              <p>Encrypted (XᵀX + λI)⁻¹Xᵀy across 4 regional banks without pooling raw records.</p>
+            </button>
+            <button class="job-card" id="jcard-crosstab" onclick="selectJob('crosstab')">
+              <h4>Stratified Compliance Crosstab</h4>
+              <p>Encrypted 2×2 EPA eGRID / clinical contingency table with Pearson χ².</p>
+            </button>
+          </div>
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head">
+                <div><h2 class="card-title" id="jobInputTitle">Dataset Input</h2><p class="card-desc" id="jobInputDesc"></p></div>
+                <label class="btn btn-subtle" id="csvUploadWrap">Upload CSV<input type="file" accept=".csv" onchange="handleBanksCsvUpload(this)" /></label>
+              </div>
+              <div id="jobControlsArea"></div>
+              <div style="overflow-x:auto; margin-top:10px;" id="jobDataPreview"></div>
+              <div style="display:flex; justify-content:flex-end; margin-top:12px;">
+                <button class="btn btn-primary" id="btnRunJob" onclick="runSelectedJob()">Execute Encrypted Job</button>
+              </div>
+              <details class="raw-drawer" id="rawCsvDrawer">
+                <summary>Inspect or Edit Raw CSV</summary>
+                <textarea id="banksCsvInput" spellcheck="false" onchange="renderJobInput()"></textarea>
+              </details>
+            </div>
+            <div class="card">
+              <div class="card-head">
+                <div><h2 class="card-title">Execution Output &amp; Ground-Truth Fit</h2><p class="card-desc">Returned directly from the held gateway with Hybrid PQ attestation.</p></div>
+                <span class="pill pill-blue" id="jobStatusPill">Idle</span>
+              </div>
+              <div id="jobResultBox" class="callout">Execute a pipeline job to inspect encrypted DP results and ground-truth accuracy.</div>
+              <div id="jobChartBox" style="margin-top:12px;"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 5: AUDIT & PROMETHEUS TELEMETRY -->
       <section class="view" id="view-audit">
         <div class="card">
           <div class="card-head">
             <div>
               <h2 class="card-title">Regulator-Verifiable Compliance Audit Ledger</h2>
-              <p class="card-desc">Every clean-room query is signed with Hybrid Ed25519 (64 B) + NIST FIPS 204 ML-DSA-65 (3,309 B).</p>
+              <p class="card-desc">Every clean-room query signed with Hybrid Ed25519 (64 B) + NIST FIPS 204 ML-DSA-65 (3,309 B).</p>
             </div>
             <button class="btn btn-primary" onclick="downloadAuditBundle()">Export Regulator JSON Bundle</button>
           </div>
           <div style="overflow-x:auto;">
             <table>
-              <thead>
-                <tr>
-                  <th>Query ID</th>
-                  <th>Template</th>
-                  <th>Cohort</th>
-                  <th>Mechanism</th>
-                  <th>ε Charged / Rem</th>
-                  <th>Cryptographic Signature</th>
-                  <th>Inspect</th>
-                </tr>
-              </thead>
+              <thead><tr><th>Query ID</th><th>Template</th><th>Cohort</th><th>Mechanism</th><th>ε Charged / Rem</th><th>Signatures</th><th>Inspect</th></tr></thead>
               <tbody id="auditTableBody"></tbody>
             </table>
           </div>
@@ -545,9 +468,9 @@
           <div class="card-head">
             <div>
               <h2 class="card-title">Held Gateway SRE Telemetry (Prometheus)</h2>
-              <p class="card-desc" id="metricsHostDesc">Zero-PII operational counters scraped from the held gateway.</p>
+              <p class="card-desc" id="metricsHostDesc">Live operational counters scraped from the held gateway.</p>
             </div>
-            <button class="btn" onclick="refreshCluster()">Scrape /metrics</button>
+            <button class="btn" onclick="refreshAll()">Scrape /metrics</button>
           </div>
           <div class="grid-4" id="metricsCardsGrid" style="margin-bottom:12px;"></div>
           <details class="raw-drawer">
@@ -563,7 +486,7 @@
 <div class="modal-bg" id="receiptModal" onclick="if(event.target===this)this.classList.remove('open')">
   <div class="modal">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-      <h3 style="margin:0; font-size:15px;">Hybrid PQ Compliance Receipt Inspection</h3>
+      <h3 style="margin:0; font-size:15px;">Hybrid PQ Compliance Receipt</h3>
       <button class="btn" onclick="document.getElementById('receiptModal').classList.remove('open')">Close</button>
     </div>
     <pre class="code-block" id="receiptModalPre"></pre>
@@ -572,16 +495,16 @@
 
 <script>
 let CLUSTER = null;
+let PROCS = null;
 let CURRENT_JOB = 'fedavg';
-let SAMPLES = {};
-const DONE_STEPS = { s1: false, s2: false, s3: false, s4: false };
+let CURRENT_ARTIFACT = 'toml';
 
 const VIEW_META = {
-  overview: ['Overview & Onboarding', 'Live control plane bound to the held 9-role Hybrid PQ mTLS cluster'],
-  otel: ['Confidential OTel Firewall', 'Inline zero-plaintext OpenTelemetry encryption and 4-round PASTA-3 Galois slot zeroing'],
-  analytics: ['Consortium Analytics Studio', 'Encrypted multi-organization DP-FedAvg, Federated Ridge Regression, and Stratified Crosstab'],
-  governance: ['Privacy Governance & Policy', 'Per-tenant Differential Privacy budgets, k-anonymity floors, and cross-tenant isolation'],
-  audit: ['Compliance Audit & SRE Telemetry', 'Hybrid Ed25519 + NIST FIPS 204 ML-DSA-65 receipt ledger and Prometheus metrics'],
+  processes: ['Processes & Day-2 Maintenance', 'Live health, cryptographic key state, and zero-downtime maintenance across all 9 cluster roles'],
+  deploy: ['Deploy & Connect', 'Generate production TOML, Kubernetes, OpenTelemetry, and client configs for your own environment'],
+  tenants: ['Tenants & Edge Device Lifecycle', 'Per-tenant Differential Privacy budgets, live edge device revocation, and access-control verification'],
+  pipelines: ['Data Pipelines', 'Execute live Confidential OTel Firewall sealing, PASTA-3 Galois collapse, and Consortium Analytics jobs'],
+  audit: ['Compliance Audit & SRE Telemetry', 'Hybrid Ed25519 + NIST FIPS 204 ML-DSA-65 receipt ledger and Prometheus observability'],
 };
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -595,25 +518,26 @@ function setView(v) {
   document.getElementById('topSub').textContent = VIEW_META[v][1];
 }
 
-function updateOnboarding() {
-  const n = Object.values(DONE_STEPS).filter(Boolean).length;
-  document.getElementById('onboardProgress').textContent = `${n} of 4 verified`;
-  ['s1','s2','s3','s4'].forEach((k, i) => {
-    document.getElementById('ob-step-' + (i + 1)).classList.toggle('done', DONE_STEPS[k]);
-  });
+function setPipeMode(mode) {
+  document.getElementById('pipeBtnOtel').classList.toggle('active', mode === 'otel');
+  document.getElementById('pipeBtnCons').classList.toggle('active', mode === 'consortium');
+  document.getElementById('pipe-otel').style.display = mode === 'otel' ? 'block' : 'none';
+  document.getElementById('pipe-consortium').style.display = mode === 'consortium' ? 'grid' : 'none';
 }
 
 async function initSamples() {
   const r = await fetch('/ui-api/samples');
-  SAMPLES = await r.json();
-  document.getElementById('otlpJsonInput').value = SAMPLES.otel_json || '';
-  document.getElementById('banksCsvInput').value = SAMPLES.banks_csv || '';
+  const s = await r.json();
+  document.getElementById('otlpJsonInput').value = s.otel_json || '';
+  document.getElementById('banksCsvInput').value = s.banks_csv || '';
   renderJobInput();
+  renderDeployKit();
 }
 
-async function refreshCluster() {
-  const r = await fetch('/ui-api/cluster-status');
-  CLUSTER = await r.json();
+async function refreshAll() {
+  const [rc, rp] = await Promise.all([fetch('/ui-api/cluster-status'), fetch('/ui-api/processes')]);
+  CLUSTER = await rc.json();
+  PROCS = await rp.json();
 
   const dot = document.getElementById('connDot');
   const lbl = document.getElementById('connLabel');
@@ -622,49 +546,60 @@ async function refreshCluster() {
     dot.className = 'dot live';
     lbl.textContent = 'Held Cluster Online';
     meta.textContent = `${CLUSTER.gateway_host}${CLUSTER.held_cluster_pid ? ' · PID ' + CLUSTER.held_cluster_pid : ''}`;
-    DONE_STEPS.s1 = true;
   } else {
     dot.className = 'dot err';
-    lbl.textContent = 'Cluster Disconnected';
+    lbl.textContent = 'Cluster Offline';
     meta.textContent = CLUSTER.gateway_host || '—';
   }
 
-  document.getElementById('kpiCluster').textContent = CLUSTER.connected ? '9 Roles Live' : 'Offline';
-  document.getElementById('topoEndpointMeta').textContent = `REST ${CLUSTER.gateway_host} · Metrics ${CLUSTER.metrics_host}`;
+  // Live processes table
+  const list = PROCS.processes || [];
+  const healthyCount = list.filter(p => p.healthy).length;
+  document.getElementById('kpiProcs').textContent = `${healthyCount} / ${list.length || 9}`;
+  document.getElementById('navProcCount').textContent = `${healthyCount}/${list.length || 9}`;
+  document.getElementById('kpiPidFoot').textContent = `Held OS PID ${PROCS.held_pid ?? 'ext'} · REST ${PROCS.gateway_rest || '—'}`;
+  document.getElementById('kpiFheKey').textContent = PROCS.active_fhe_key_id ? `${PROCS.active_fhe_key_id.slice(0, 14)}…` : '—';
+  document.getElementById('cfgPathMeta').textContent = PROCS.config_path ? `Config: ${PROCS.config_path}` : 'External Attached Mode';
+  document.getElementById('procHealthPill').textContent = `${healthyCount} of ${list.length || 9} Roles Healthy`;
+  document.getElementById('revokedCountPill').textContent = `Revoked Devices: ${PROCS.revoked_devices_count ?? 0}`;
 
+  // Prometheus parsed metrics
+  const mMap = {};
+  (CLUSTER.metrics_preview || '').split(/\r?\n/).forEach(line => {
+    const parts = line.trim().split(/\s+/);
+    if (parts.length >= 2) mMap[parts[0].split('{')[0]] = parts[1];
+  });
+  const fGen = PROCS.anchor_quorum?.active_generation ?? mMap['smesh_active_fencing_generation'] ?? '1';
+  const cSer = PROCS.active_cert_serial || mMap['smesh_active_cert_serial'] || '—';
+  document.getElementById('kpiFenceCert').textContent = `Gen ${fGen} · #${cSer}`;
+
+  document.getElementById('procTableBody').innerHTML = list.map(p => `
+    <tr>
+      <td class="mono"><strong>${esc(p.role)}</strong></td>
+      <td>${esc(p.category)}</td>
+      <td class="mono">${esc(p.endpoint)}</td>
+      <td><span class="pill ${p.healthy ? 'pill-green' : 'pill-red'}">${p.healthy ? 'Online' : 'Offline'}</span></td>
+      <td><span class="pill ${p.secrets_held.includes('0 FHE') ? 'pill-green' : 'pill-blue'}">${esc(p.secrets_held)}</span></td>
+      <td style="font-size:12px;">${esc(p.detail)}</td>
+    </tr>
+  `).join('');
+
+  // Tenants & Receipts
   const bb = CLUSTER.budgets?.['consortium-bank-eu'];
   const ob = CLUSTER.budgets?.['otel-firewall-prod'];
-  if (bb) {
-    const pct = Math.min(100, (bb.epsilon_spent / bb.epsilon_total) * 100);
-    document.getElementById('kpiBankEps').textContent = `${bb.epsilon_spent.toFixed(1)} / ${bb.epsilon_total.toFixed(1)} ε`;
-    const bar = document.getElementById('kpiBankBar');
-    bar.style.width = `${pct}%`; bar.classList.toggle('warn', pct >= 70);
-    document.getElementById('kpiBankFoot').textContent = `${bb.queries_executed} queries · k-floor ≥ ${bb.min_cohort_size}`;
-    if (bb.queries_executed > 0) DONE_STEPS.s3 = true;
-  }
-  if (ob) {
-    const pct = Math.min(100, (ob.epsilon_spent / ob.epsilon_total) * 100);
-    document.getElementById('kpiOtelEps').textContent = `${ob.epsilon_spent.toFixed(1)} / ${ob.epsilon_total.toFixed(1)} ε`;
-    document.getElementById('kpiOtelBar').style.width = `${pct}%`;
-  }
-
-  const receipts = CLUSTER.audit_bank?.receipts || [];
-  document.getElementById('kpiReceipts').textContent = receipts.length;
-  document.getElementById('navReceiptCount').textContent = receipts.length;
-
-  // Governance tenant table
-  const tRows = [bb, ob].filter(Boolean).map(t => `
+  document.getElementById('govTenantTable').innerHTML = [bb, ob].filter(Boolean).map(t => `
     <tr>
       <td class="mono"><strong>${esc(t.tenant_id)}</strong></td>
       <td class="mono">${t.epsilon_spent.toFixed(2)} / ${t.epsilon_total.toFixed(2)} ε</td>
       <td>${t.queries_executed} / ${t.max_queries}</td>
       <td>≥ ${t.min_cohort_size} sites</td>
-      <td><span class="pill pill-green">Bearer + WAL Isolated</span></td>
+      <td><span class="pill pill-green">Fail-Closed 429 Active</span></td>
     </tr>
   `).join('');
-  document.getElementById('govTenantTable').innerHTML = tRows;
 
-  // Audit ledger
+  const receipts = CLUSTER.audit_bank?.receipts || [];
+  document.getElementById('kpiReceipts').textContent = receipts.length;
+  document.getElementById('navReceiptCount').textContent = receipts.length;
   document.getElementById('auditTableBody').innerHTML = receipts.length
     ? receipts.slice().reverse().map((rec, idx) => `
         <tr>
@@ -677,116 +612,133 @@ async function refreshCluster() {
           <td><button class="btn btn-subtle" onclick="inspectReceipt(${receipts.length - 1 - idx})">Inspect</button></td>
         </tr>
       `).join('')
-    : '<tr><td colspan="7" style="color:var(--ink-3);">No receipts recorded yet. Execute a job in Consortium Analytics to generate Hybrid PQ receipts.</td></tr>';
+    : '<tr><td colspan="7" style="color:var(--ink-3);">No receipts recorded yet. Execute a job in Data Pipelines to populate Hybrid PQ receipts.</td></tr>';
 
-  // Parse Prometheus metrics into clean SRE cards
   document.getElementById('metricsHostDesc').textContent = `Zero-PII operational counters from http://${CLUSTER.metrics_host}/metrics`;
   document.getElementById('metricsPre').textContent = CLUSTER.metrics_preview || 'No metrics scraped.';
-  const mMap = {};
-  (CLUSTER.metrics_preview || '').split(/\r?\n/).forEach(line => {
-    const parts = line.trim().split(/\s+/);
-    if (parts.length >= 2) mMap[parts[0].split('{')[0]] = parts[1];
-  });
   document.getElementById('metricsCardsGrid').innerHTML = [
     ['Gateway Uptime', mMap['smesh_uptime_seconds'] ? `${mMap['smesh_uptime_seconds']} s` : '—', 'Live held process'],
     ['PASTA-3 Transciphers', mMap['smesh_pasta_transciphers_total'] ?? '0', 'In-flight slot zeroing'],
     ['Threshold Quorum', `${mMap['smesh_threshold_mhe_parties'] ?? '3'} Parties`, '2-of-3 Dealerless MHE'],
-    ['Fencing Generation', `Gen ${mMap['smesh_active_fencing_generation'] ?? '1'}`, `Cert Serial #${mMap['smesh_active_cert_serial'] ?? '—'}`],
+    ['Fencing & Cert Serial', `Gen ${fGen}`, `Active mTLS Serial #${cSer}`],
   ].map(([l, v, f]) => `
-    <div class="topo-node">
+    <div style="border:1px solid var(--border); border-radius:8px; padding:12px; background:var(--bg);">
       <div class="metric-label">${l}</div>
       <div style="font-size:18px; font-weight:700; margin-top:3px;">${esc(v)}</div>
-      <div class="meta">${esc(f)}</div>
+      <div style="font-size:11.5px; color:var(--ink-3);">${esc(f)}</div>
     </div>
   `).join('');
-
-  updateOnboarding();
 }
 
-function inspectReceipt(idx) {
-  const rec = (CLUSTER?.audit_bank?.receipts || [])[idx];
-  if (!rec) return;
-  document.getElementById('receiptModalPre').textContent = JSON.stringify(rec, null, 2);
-  document.getElementById('receiptModal').classList.add('open');
+async function runMaintenanceOp(op, label) {
+  const banner = document.getElementById('opsResultBanner');
+  banner.innerHTML = `<div class="callout">Executing <strong>${esc(label)}</strong> over live Hybrid PQ mTLS…</div>`;
+  const r = await fetch(`/ui-api/ops/${op}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+  const j = await r.json();
+  if (!j.ok) {
+    banner.innerHTML = `<div class="callout callout-red"><strong>${esc(label)} failed:</strong> ${esc(j.error || j.stderr || j.stdout)}</div>`;
+  } else {
+    const extra = j.backup_path ? ` · Snapshot saved to <code>${esc(j.backup_path)}</code>` : '';
+    banner.innerHTML = `<div class="callout callout-green"><strong>${esc(label)} succeeded in ${(j.duration_ms||0).toFixed(0)} ms${extra}</strong><br/><span class="mono">${esc(j.stdout || 'Completed cleanly.')}</span></div>`;
+  }
+  await refreshAll();
 }
 
+async function manageDevice(action) {
+  const sid = parseInt(document.getElementById('devSourceId').value || '0', 10);
+  const out = document.getElementById('deviceOpResult');
+  out.innerHTML = `<div class="callout">Applying ${esc(action)} for edge source_id=${sid} over Hybrid PQ mTLS…</div>`;
+  const r = await fetch('/ui-api/ops/device', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action, source_id: sid })
+  });
+  const j = await r.json();
+  out.innerHTML = j.ok
+    ? `<div class="callout callout-green"><strong>Device #${sid} ${action === 'revoke' ? 'Revoked' : 'Re-Enrolled'} (${(j.duration_ms||0).toFixed(0)} ms):</strong> <span class="mono">${esc(j.stdout)}</span></div>`
+    : `<div class="callout callout-red">${esc(j.error || j.stderr)}</div>`;
+  await refreshAll();
+}
+
+// Deployment Config Generator
+function setArtifact(kind) {
+  CURRENT_ARTIFACT = kind;
+  ['toml','k8s','otel','curl'].forEach(k => document.getElementById('artBtn' + k[0].toUpperCase() + k.slice(1)).classList.toggle('active', k === kind));
+  renderDeployKit();
+}
+
+function getDeployArtifactContent() {
+  const ns = document.getElementById('depNs')?.value || 'sovereign-cleanroom';
+  const tid = document.getElementById('depTenant')?.value || 'consortium-bank-eu';
+  const kms = document.getElementById('depKms')?.value || 'k8s-secret';
+  const eps = document.getElementById('depEps')?.value || '12.0';
+  const k = document.getElementById('depK')?.value || '4';
+  const host = document.getElementById('depHost')?.value || 'cleanroom.internal.example.com';
+
+  if (CURRENT_ARTIFACT === 'toml') {
+    return [`# Production configuration for ${ns}`, `data_dir = "/var/lib/sovereign-cleanroom/state"`, `deployment_tag = 6003116107728144711`, `epoch = 1`, `security_level = "Prod128"`, `threshold_t = 2`, `threshold_n = 3`, `verify_partial_decrypt_starks = true`, `rest_ingest_bind = "0.0.0.0:28080"`, `metrics_bind = "0.0.0.0:28090"`, ``, `[[tenants]]`, `tenant_id = "${tid}"`, `api_key = "REPLACE_WITH_SECRET_MANAGER_TOKEN"`, `dp_epsilon_total = ${eps}`, `dp_min_cohort_size = ${k}`].join('\n');
+  }
+  if (CURRENT_ARTIFACT === 'k8s') {
+    const kmsEnv = kms === 'k8s-secret'
+      ? `kubectl -n ${ns} create secret generic smesh-kek --from-literal=SMESH_MASTER_KEY_HEX=$(openssl rand -hex 32)`
+      : `# Configure external KMS envelope hook (${kms}):\nexport SMESH_KMS_EXEC_CMD="/app/deploy/kms/${kms}-bridge.sh"`;
+    return `# Deploy 9-workload Sovereign Clean Room to Kubernetes\nkubectl create namespace ${ns}\n${kmsEnv}\nkubectl -n ${ns} apply -f deploy/k8s/sovereign-mesh-cleanroom.yaml\n\n# Attach Operations Console to your deployed cluster\nsovereign-mesh ui --port 8791 --gateway ${host}:28080 --metrics ${host}:28090`;
+  }
+  if (CURRENT_ARTIFACT === 'otel') {
+    return `# OpenTelemetry Collector -> Confidential Gateway Firewall\nexporters:\n  otlphttp/sovereign_gateway:\n    endpoint: "https://${host}:28080/api/v1/cleanroom/${tid}/query"\n    headers:\n      Authorization: "Bearer \${SMESH_TENANT_API_KEY}"\nservice:\n  pipelines:\n    metrics/confidential:\n      receivers: [otlp]\n      processors: [memory_limiter, batch]\n      exporters: [otlphttp/sovereign_gateway]`;
+  }
+  const gw = CLUSTER?.gateway_host || '127.0.0.1:28180';
+  return `# Query your live held gateway via curl\ncurl -s http://${gw}/api/v1/cleanroom/${tid}/budget \\\n  -H "Authorization: Bearer smesh-bank-eu-enterprise-token"\n\n# Export regulator-verifiable Hybrid PQ audit bundle\nsovereign-mesh ctl export-audit --config deploy/sovereign-mesh.toml --tenant ${tid} --out audit-bundle.json\nsovereign-mesh ctl verify-audit --file audit-bundle.json`;
+}
+
+function renderDeployKit() {
+  document.getElementById('deployArtifactPre').textContent = getDeployArtifactContent();
+}
+
+function copyDeployArtifact() {
+  navigator.clipboard?.writeText(getDeployArtifactContent());
+}
+
+function downloadDeployArtifact() {
+  const names = { toml: 'sovereign-mesh.toml', k8s: 'deploy-k8s.sh', otel: 'otel-collector-confidential.yaml', curl: 'client-commands.sh' };
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([getDeployArtifactContent()], { type: 'text/plain' }));
+  a.download = names[CURRENT_ARTIFACT];
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+// Pipelines (OTel + Consortium Analytics)
 function handleOtelUpload(input) {
   const f = input.files?.[0]; input.value = '';
   if (!f) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    document.getElementById('otlpJsonInput').value = reader.result;
-    document.getElementById('otelSourceName').textContent = `Uploaded OTLP Payload: ${f.name}`;
-    document.getElementById('otelSourceMeta').textContent = `${f.size.toLocaleString()} bytes loaded · Ready to seal via mesh-edge`;
+  const r = new FileReader();
+  r.onload = () => {
+    document.getElementById('otlpJsonInput').value = r.result;
+    document.getElementById('otelSourceName').textContent = `Uploaded Payload: ${f.name}`;
+    document.getElementById('otelSourceMeta').textContent = `${f.size.toLocaleString()} bytes loaded`;
   };
-  reader.readAsText(f);
+  r.readAsText(f);
 }
 
 async function runOtelSeal() {
-  const btn = document.getElementById('btnSealOtel');
-  btn.disabled = true;
-  try {
-    const r = await fetch('/ui-api/otel-seal-inspect', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: document.getElementById('otlpJsonInput').value
-    });
-    const j = await r.json();
-    if (j.error) {
-      document.getElementById('otelProofBanner').innerHTML = `<div class="callout callout-red">${esc(j.error)}</div>`;
-      return;
-    }
-    document.getElementById('otelStatusPill').textContent = `0 B PII Leaked · ${j.points_sealed} Points Sealed`;
-    document.getElementById('otelProofBanner').innerHTML = `
-      <div class="callout callout-green">
-        <strong>Edge Sealing Complete (${j.seal_ms.toFixed(2)} ms):</strong> Sealed ${j.points_sealed} OTLP metric points (ground-truth sum ${j.ground_truth_sum} ms, mean ${j.ground_truth_mean.toFixed(1)} ms).
-        Stripped ${j.pii_attributes_stripped.length} PII attributes (<code>${esc(j.pii_attributes_stripped.join(', '))}</code>) · <strong>PII bytes on wire: ${j.pii_leaked_on_wire_bytes} B</strong>.
-      </div>
-    `;
-    document.getElementById('otelTableWrap').innerHTML = `
-      <table>
-        <thead><tr><th>Service</th><th>Metric</th><th>Latency</th><th>Ascon-AEAD128 / SCHC</th><th>PASTA-3 Wire Frame (48 B)</th></tr></thead>
-        <tbody>
-          ${j.records.map(rec => `<tr>
-            <td><strong>${esc(rec.service)}</strong></td>
-            <td class="mono">${esc(rec.metric)}</td>
-            <td class="mono">${rec.reading_ms} ms</td>
-            <td class="mono">${rec.ascon_bytes} B · ${rec.schc_tiles} tiles</td>
-            <td class="mono">${esc(rec.pasta_wire_hex_preview)}…</td>
-          </tr>`).join('')}
-        </tbody>
-      </table>
-    `;
-  } finally {
-    btn.disabled = false;
-  }
+  const r = await fetch('/ui-api/otel-seal-inspect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: document.getElementById('otlpJsonInput').value });
+  const j = await r.json();
+  if (j.error) { document.getElementById('otelProofBanner').innerHTML = `<div class="callout callout-red">${esc(j.error)}</div>`; return; }
+  document.getElementById('otelStatusPill').textContent = `0 B PII Leaked · ${j.points_sealed} Points`;
+  document.getElementById('otelProofBanner').innerHTML = `<div class="callout callout-green"><strong>Edge Sealing Complete (${j.seal_ms.toFixed(2)} ms):</strong> Sealed ${j.points_sealed} OTLP points (sum ${j.ground_truth_sum} ms, mean ${j.ground_truth_mean.toFixed(1)} ms). Stripped PII: <code>${esc(j.pii_attributes_stripped.join(', '))}</code> · <strong>PII bytes on wire: ${j.pii_leaked_on_wire_bytes} B</strong>.</div>`;
+  document.getElementById('otelTableWrap').innerHTML = `<table><thead><tr><th>Service</th><th>Metric</th><th>Latency</th><th>Ascon / SCHC</th><th>PASTA-3 Wire (48 B)</th></tr></thead><tbody>${j.records.map(rec => `<tr><td><strong>${esc(rec.service)}</strong></td><td class="mono">${esc(rec.metric)}</td><td class="mono">${rec.reading_ms} ms</td><td class="mono">${rec.ascon_bytes} B · ${rec.schc_tiles} tiles</td><td class="mono">${esc(rec.pasta_wire_hex_preview)}…</td></tr>`).join('')}</tbody></table>`;
 }
 
 async function runLivePastaCollapse() {
   const btn = document.getElementById('btnLivePasta');
-  btn.disabled = true; btn.textContent = 'Executing 4-Round PASTA-3 on Held Gateway…';
+  btn.disabled = true; btn.textContent = 'Running PASTA-3 on Held Gateway…';
   try {
-    const r = await fetch('/ui-api/pasta-live', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ base_reading: 42 })
-    });
+    const r = await fetch('/ui-api/pasta-live', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ base_reading: 42 }) });
     const j = await r.json();
-    if (j.error) {
-      document.getElementById('pastaProofBanner').innerHTML = `<div class="callout callout-red">${esc(j.error)}</div>`;
-      return;
-    }
-    DONE_STEPS.s2 = true;
-    document.getElementById('pastaProofBanner').innerHTML = `
-      <div class="callout callout-green">
-        <strong>Held Gateway Verified 4-Round PASTA-3 + BFV Galois Slot-Collapse:</strong>
-        <code>individual_slots_zeroed == ${j.individual_slots_zeroed}</code> · Exact Sum Match: <strong>${j.decrypted_sum} / ${j.expected_sum}</strong> ·
-        Transcipher: <strong>${j.transcipher_ms.toFixed(0)} ms</strong> · Galois Collapse: <strong>${j.galois_collapse_ms.toFixed(1)} ms</strong> ·
-        Hybrid PQ ACK Verified: <strong>${j.hybrid_pq_ack_verified}</strong>.
-      </div>
-    `;
-    await refreshCluster();
-  } finally {
-    btn.disabled = false; btn.textContent = 'Execute Live PASTA-3 Collapse';
-  }
+    document.getElementById('pastaProofBanner').innerHTML = j.error
+      ? `<div class="callout callout-red">${esc(j.error)}</div>`
+      : `<div class="callout callout-green"><strong>Held Gateway Verified 4-Round PASTA-3 + BFV Galois Collapse:</strong> <code>individual_slots_zeroed == ${j.individual_slots_zeroed}</code> · Exact Match: <strong>${j.decrypted_sum} / ${j.expected_sum}</strong> · Transcipher: <strong>${j.transcipher_ms.toFixed(0)} ms</strong> · Galois: <strong>${j.galois_collapse_ms.toFixed(1)} ms</strong> · Hybrid PQ ACK: <strong>${j.hybrid_pq_ack_verified}</strong>.</div>`;
+    await refreshAll();
+  } finally { btn.disabled = false; btn.textContent = 'Execute Live PASTA-3 Collapse'; }
 }
 
 function selectJob(job) {
@@ -798,194 +750,103 @@ function selectJob(job) {
 function handleBanksCsvUpload(input) {
   const f = input.files?.[0]; input.value = '';
   if (!f) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    document.getElementById('banksCsvInput').value = reader.result;
-    renderJobInput();
-  };
-  reader.readAsText(f);
+  const r = new FileReader();
+  r.onload = () => { document.getElementById('banksCsvInput').value = r.result; renderJobInput(); };
+  r.readAsText(f);
 }
 
 function parseBanksCsv() {
-  const lines = (document.getElementById('banksCsvInput').value || '').trim().split(/\r?\n/).slice(1);
-  const rows = [];
-  for (const l of lines) {
-    if (!l.trim()) continue;
+  return (document.getElementById('banksCsvInput').value || '').trim().split(/\r?\n/).slice(1).filter(Boolean).map(l => {
     const c = l.split(',');
-    rows.push({ inst: c[0], jur: c[1], role: c[2]?.trim(), vec: c.slice(3, 11).map(Number) });
-  }
-  return rows;
+    return { inst: c[0], jur: c[1], role: c[2]?.trim(), vec: c.slice(3, 11).map(Number) };
+  });
 }
 
 function renderJobInput() {
-  const title = document.getElementById('jobInputTitle');
-  const desc = document.getElementById('jobInputDesc');
-  const ctrl = document.getElementById('jobControlsArea');
-  const prev = document.getElementById('jobDataPreview');
-  const csvWrap = document.getElementById('csvUploadWrap');
-  const drawer = document.getElementById('rawCsvDrawer');
-
+  const title = document.getElementById('jobInputTitle'), desc = document.getElementById('jobInputDesc'), ctrl = document.getElementById('jobControlsArea'), prev = document.getElementById('jobDataPreview');
+  document.getElementById('csvUploadWrap').style.display = CURRENT_JOB === 'fedavg' ? 'inline-flex' : 'none';
+  document.getElementById('rawCsvDrawer').style.display = CURRENT_JOB === 'fedavg' ? 'block' : 'none';
   if (CURRENT_JOB === 'fedavg') {
-    title.textContent = 'Cross-Border Bank Consortium Gradients';
-    desc.textContent = 'Four regional banks (US/EU/SG/UK) plus optional Byzantine outlier to validate L∞ clipping.';
-    csvWrap.style.display = 'inline-flex'; drawer.style.display = 'block';
-    const checked = document.getElementById('includePoisoner')?.checked ?? true;
-    ctrl.innerHTML = `<label style="display:inline-flex; align-items:center; gap:8px; font-size:12.5px; font-weight:600; cursor:pointer;"><input type="checkbox" id="includePoisoner" ${checked ? 'checked' : ''} onchange="renderJobInput()" /> Include Rogue +99,999.0 Outlier Node (Poisoning Defense Test)</label>`;
-    const rows = parseBanksCsv().filter(r => r.role !== 'poisoned' || checked);
-    prev.innerHTML = `<table><thead><tr><th>Institution</th><th>Jurisdiction</th><th>Status</th><th>g0 (DTI)</th><th>g1 (LTV)</th><th>g7 (AML)</th></tr></thead><tbody>${rows.map(r => `<tr><td><strong>${esc(r.inst)}</strong></td><td>${esc(r.jur)}</td><td><span class="pill ${r.role==='poisoned'?'pill-red':'pill-green'}">${esc(r.role)}</span></td><td class="mono">${r.vec[0]}</td><td class="mono">${r.vec[1]}</td><td class="mono">${r.vec[7]}</td></tr>`).join('')}</tbody></table>`;
+    title.textContent = 'Cross-Border Bank Gradients'; desc.textContent = '4 regional banks + optional Byzantine outlier.';
+    const chk = document.getElementById('includePoisoner')?.checked ?? true;
+    ctrl.innerHTML = `<label style="display:inline-flex; gap:8px; align-items:center; font-size:12.5px; font-weight:600;"><input type="checkbox" id="includePoisoner" ${chk ? 'checked' : ''} onchange="renderJobInput()" /> Include Rogue +99,999.0 Outlier Node</label>`;
+    const rows = parseBanksCsv().filter(r => r.role !== 'poisoned' || chk);
+    prev.innerHTML = `<table><thead><tr><th>Institution</th><th>Region</th><th>Role</th><th>g0 (DTI)</th><th>g7 (AML)</th></tr></thead><tbody>${rows.map(r => `<tr><td><strong>${esc(r.inst)}</strong></td><td>${esc(r.jur)}</td><td><span class="pill ${r.role==='poisoned'?'pill-red':'pill-green'}">${esc(r.role)}</span></td><td class="mono">${r.vec[0]}</td><td class="mono">${r.vec[7]}</td></tr>`).join('')}</tbody></table>`;
   } else if (CURRENT_JOB === 'ridge') {
-    title.textContent = '4-Jurisdiction Credit Risk Sufficient Statistics';
-    desc.textContent = 'Encrypted normal equations (XᵀX, Xᵀy) across 1,000 borrower records (250 per regional bank).';
-    csvWrap.style.display = 'none'; drawer.style.display = 'none';
-    ctrl.innerHTML = `<div class="callout">Regularization λ = <code>1.0</code> · Privacy Budget ε = <code>1.5</code> · Analytical Ground Truth β = <code>[1.958, 1.467]</code></div>`;
-    prev.innerHTML = `<table><thead><tr><th>Regional Bank</th><th>Samples (n)</th><th>XᵀX Matrix</th><th>Xᵀy Vector</th></tr></thead><tbody>
-      <tr><td><strong>US-OCC-Bank-Alpha</strong></td><td class="mono">250</td><td class="mono">[10, 2; 2, 8]</td><td class="mono">[23.0, 16.0]</td></tr>
-      <tr><td><strong>EU-EBA-Bank-Beta</strong></td><td class="mono">250</td><td class="mono">[12, 1; 1, 9]</td><td class="mono">[25.5, 15.5]</td></tr>
-      <tr><td><strong>SG-MAS-Bank-Gamma</strong></td><td class="mono">250</td><td class="mono">[8, 3; 3, 7]</td><td class="mono">[20.5, 16.5]</td></tr>
-      <tr><td><strong>UK-PRA-Bank-Delta</strong></td><td class="mono">250</td><td class="mono">[10, 2; 2, 10]</td><td class="mono">[23.0, 19.0]</td></tr>
-    </tbody></table>`;
+    title.textContent = '4-Bank Credit Risk Normal Equations'; desc.textContent = 'n = 1,000 borrower rows across 4 jurisdictions (λ = 1.0).';
+    ctrl.innerHTML = `<div class="callout">Analytical Ground Truth β = <code>[1.958, 1.467]</code> · Privacy Budget ε = <code>1.5</code></div>`;
+    prev.innerHTML = `<table><thead><tr><th>Bank</th><th>n</th><th>XᵀX</th><th>Xᵀy</th></tr></thead><tbody><tr><td>US-OCC-Alpha</td><td>250</td><td class="mono">[10,2;2,8]</td><td class="mono">[23,16]</td></tr><tr><td>EU-EBA-Beta</td><td>250</td><td class="mono">[12,1;1,9]</td><td class="mono">[25.5,15.5]</td></tr><tr><td>SG-MAS-Gamma</td><td>250</td><td class="mono">[8,3;3,7]</td><td class="mono">[20.5,16.5]</td></tr><tr><td>UK-PRA-Delta</td><td>250</td><td class="mono">[10,2;2,10]</td><td class="mono">[23,19]</td></tr></tbody></table>`;
   } else {
-    title.textContent = 'EPA eGRID Multi-Region Compliance Tables';
-    desc.textContent = '4 regional grid operators submitting 2×2 emissions compliance counts (clean vs. fossil × on-cap vs. over-cap).';
-    csvWrap.style.display = 'none'; drawer.style.display = 'none';
-    ctrl.innerHTML = `<div class="callout">Privacy Budget ε = <code>1.0</code> · Plaintext Ground-Truth Pearson χ² = <code>172.51</code></div>`;
-    prev.innerHTML = `<table><thead><tr><th>Grid Region</th><th>Clean On-Cap</th><th>Clean Over</th><th>Fossil On-Cap</th><th>Fossil Over</th></tr></thead><tbody>
-      <tr><td><strong>WECC (West)</strong></td><td class="mono">42</td><td class="mono">6</td><td class="mono">8</td><td class="mono">39</td></tr>
-      <tr><td><strong>ERCOT (Texas)</strong></td><td class="mono">38</td><td class="mono">9</td><td class="mono">7</td><td class="mono">41</td></tr>
-      <tr><td><strong>RFC (Mid-Atlantic)</strong></td><td class="mono">45</td><td class="mono">5</td><td class="mono">10</td><td class="mono">35</td></tr>
-      <tr><td><strong>NPCC (Northeast)</strong></td><td class="mono">40</td><td class="mono">8</td><td class="mono">9</td><td class="mono">38</td></tr>
-    </tbody></table>`;
+    title.textContent = 'EPA eGRID Multi-Region Compliance Tables'; desc.textContent = '4 regional grid operators (plaintext ground-truth χ² = 172.51).';
+    ctrl.innerHTML = '';
+    prev.innerHTML = `<table><thead><tr><th>Region</th><th>Clean On-Cap</th><th>Clean Over</th><th>Fossil On-Cap</th><th>Fossil Over</th></tr></thead><tbody><tr><td>WECC</td><td>42</td><td>6</td><td>8</td><td>39</td></tr><tr><td>ERCOT</td><td>38</td><td>9</td><td>7</td><td>41</td></tr><tr><td>RFC</td><td>45</td><td>5</td><td>10</td><td>35</td></tr><tr><td>NPCC</td><td>40</td><td>8</td><td>9</td><td>38</td></tr></tbody></table>`;
   }
 }
 
 async function runSelectedJob() {
-  const btn = document.getElementById('btnRunJob');
-  const pill = document.getElementById('jobStatusPill');
-  btn.disabled = true; pill.textContent = 'Computing on Held Gateway…'; pill.className = 'pill pill-amber';
+  const btn = document.getElementById('btnRunJob'), pill = document.getElementById('jobStatusPill');
+  btn.disabled = true; pill.textContent = 'Executing…'; pill.className = 'pill pill-amber';
   try {
-    let payload;
-    let honestMean0 = 0.8, rawMean0 = 0.8;
+    let payload, rawMean0 = 0.8, honestMean0 = 0.8;
     if (CURRENT_JOB === 'fedavg') {
-      const checked = document.getElementById('includePoisoner')?.checked ?? true;
-      const rows = parseBanksCsv().filter(r => r.role !== 'poisoned' || checked);
+      const chk = document.getElementById('includePoisoner')?.checked ?? true;
+      const rows = parseBanksCsv().filter(r => r.role !== 'poisoned' || chk);
       const honest = rows.filter(r => r.role === 'honest');
       honestMean0 = honest.reduce((a, r) => a + r.vec[0], 0) / Math.max(1, honest.length);
       rawMean0 = rows.reduce((a, r) => a + r.vec[0], 0) / Math.max(1, rows.length);
       payload = { template: 'federated_clipped_avg', dims: 8, scale: 1000.0, clip_bound: 1500, client_updates: rows.map(r => r.vec), epsilon: 1.5, delta: 1e-5 };
     } else if (CURRENT_JOB === 'ridge') {
-      payload = {
-        template: 'federated_ridge_regression', num_features: 2, ridge_lambda: 1.0, scale: 100.0, clip_bound: 100000,
-        site_stats: [
-          { xtx_flat: [10.0, 2.0, 2.0, 8.0], xty: [23.0, 16.0], sample_count: 250 },
-          { xtx_flat: [12.0, 1.0, 1.0, 9.0], xty: [25.5, 15.5], sample_count: 250 },
-          { xtx_flat: [8.0, 3.0, 3.0, 7.0], xty: [20.5, 16.5], sample_count: 250 },
-          { xtx_flat: [10.0, 2.0, 2.0, 10.0], xty: [23.0, 19.0], sample_count: 250 },
-        ],
-        epsilon: 1.5, delta: 1e-5
-      };
+      payload = { template: 'federated_ridge_regression', num_features: 2, ridge_lambda: 1.0, scale: 100.0, clip_bound: 100000, site_stats: [{xtx_flat:[10,2,2,8],xty:[23,16],sample_count:250},{xtx_flat:[12,1,1,9],xty:[25.5,15.5],sample_count:250},{xtx_flat:[8,3,3,7],xty:[20.5,16.5],sample_count:250},{xtx_flat:[10,2,2,10],xty:[23,19],sample_count:250}], epsilon: 1.5, delta: 1e-5 };
     } else {
       payload = { template: 'stratified_crosstab', rows: 2, cols: 2, site_tables: [[42,6,8,39],[38,9,7,41],[45,5,10,35],[40,8,9,38]], epsilon: 1.0 };
     }
-
-    const r = await fetch('/ui-api/query', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ tenant_id: 'consortium-bank-eu', payload })
-    });
+    const r = await fetch('/ui-api/query', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tenant_id: 'consortium-bank-eu', payload }) });
     const j = await r.json();
     if (!r.ok) {
       pill.textContent = `HTTP ${j.http_status}`; pill.className = 'pill pill-red';
-      document.getElementById('jobResultBox').innerHTML = `<div class="callout callout-red"><strong>Refused (HTTP ${j.http_status}):</strong> ${esc(JSON.stringify(j.response))}</div>`;
-      document.getElementById('jobChartBox').innerHTML = '';
+      document.getElementById('jobResultBox').innerHTML = `<div class="callout callout-red"><strong>HTTP ${j.http_status}:</strong> ${esc(JSON.stringify(j.response))}</div>`;
       return;
     }
-
     const rec = j.response;
     pill.textContent = `Settled · ${j.latency_ms.toFixed(0)} ms`; pill.className = 'pill pill-green';
-    DONE_STEPS.s3 = true;
-
     if (CURRENT_JOB === 'fedavg') {
-      const dpVec = rec.result_json.dp_mean_vector || [];
-      document.getElementById('jobResultBox').innerHTML = `
-        <div class="callout callout-green">
-          <strong>Encrypted DP-FedAvg Verified (${j.latency_ms.toFixed(0)} ms):</strong> Query <code>${esc(rec.query_id)}</code><br/>
-          Unclipped Poisoned Mean[0]: <strong>${rawMean0.toFixed(1)}</strong> · Clipped Encrypted DP Mean[0]: <strong>${(dpVec[0]||0).toFixed(3)}</strong> · Honest Ground Truth[0]: <strong>${honestMean0.toFixed(3)}</strong><br/>
-          Signed with Ed25519 (${rec.ed_signature.length} B) + NIST FIPS 204 ML-DSA-65 (${rec.pq_signature.length} B).
-        </div>
-      `;
-      document.getElementById('jobChartBox').innerHTML = renderCompareChart([
-        ['Honest Ground Truth (g0)', honestMean0, '#047857'],
-        ['Encrypted Clipped DP (g0)', dpVec[0] || 0, '#1d4ed8'],
-      ], 6);
+      const dp0 = (rec.result_json.dp_mean_vector || [0])[0];
+      document.getElementById('jobResultBox').innerHTML = `<div class="callout callout-green"><strong>DP-FedAvg Settled (${j.latency_ms.toFixed(0)} ms):</strong> Unclipped Poisoned=${rawMean0.toFixed(1)} · Clipped Encrypted DP=${dp0.toFixed(3)} · Honest=${honestMean0.toFixed(3)}</div>`;
+      document.getElementById('jobChartBox').innerHTML = renderBars([['Honest Ground Truth', honestMean0, '#047857'], ['Encrypted Clipped DP', dp0, '#1d4ed8']], 6);
     } else if (CURRENT_JOB === 'ridge') {
       const b = rec.result_json.dp_coefficients || [0, 0];
-      document.getElementById('jobResultBox').innerHTML = `
-        <div class="callout callout-green">
-          <strong>Encrypted Federated Ridge Verified (${j.latency_ms.toFixed(0)} ms, n=${rec.result_json.total_samples}):</strong><br/>
-          Recovered Encrypted β = <strong>[${b[0].toFixed(3)}, ${b[1].toFixed(3)}]</strong> vs. Exact Analytical Ground Truth <strong>[1.958, 1.467]</strong><br/>
-          Max Coefficient Drift: <strong>${Math.max(Math.abs(b[0]-1.958), Math.abs(b[1]-1.467)).toFixed(4)}</strong> · Query <code>${esc(rec.query_id)}</code>.
-        </div>
-      `;
-      document.getElementById('jobChartBox').innerHTML = renderCompareChart([
-        ['Analytical β0', 1.958, '#64748b'],
-        ['Encrypted DP β0', b[0], '#1d4ed8'],
-        ['Analytical β1', 1.467, '#64748b'],
-        ['Encrypted DP β1', b[1], '#047857'],
-      ], 2.5);
+      document.getElementById('jobResultBox').innerHTML = `<div class="callout callout-green"><strong>Federated Ridge Settled (${j.latency_ms.toFixed(0)} ms):</strong> Encrypted β=[${b[0].toFixed(3)}, ${b[1].toFixed(3)}] vs. Analytical [1.958, 1.467]</div>`;
+      document.getElementById('jobChartBox').innerHTML = renderBars([['Analytical β0', 1.958, '#64748b'], ['Encrypted β0', b[0], '#1d4ed8'], ['Analytical β1', 1.467, '#64748b'], ['Encrypted β1', b[1], '#047857']], 2.5);
     } else {
-      const chi2 = rec.result_json.pearson_chi_squared || 0;
-      document.getElementById('jobResultBox').innerHTML = `
-        <div class="callout callout-green">
-          <strong>Encrypted Stratified Crosstab Verified (${j.latency_ms.toFixed(0)} ms, 4 sites):</strong><br/>
-          Encrypted Pearson χ² = <strong>${chi2.toFixed(2)}</strong> vs. Plaintext Ground Truth <strong>172.51</strong> · Query <code>${esc(rec.query_id)}</code>.
-        </div>
-      `;
-      document.getElementById('jobChartBox').innerHTML = renderCompareChart([
-        ['Plaintext Ground-Truth χ²', 172.51, '#64748b'],
-        ['Encrypted DP Crosstab χ²', chi2, '#1d4ed8'],
-      ], 200);
+      const x2 = rec.result_json.pearson_chi_squared || 0;
+      document.getElementById('jobResultBox').innerHTML = `<div class="callout callout-green"><strong>Stratified Crosstab Settled (${j.latency_ms.toFixed(0)} ms):</strong> Encrypted χ²=${x2.toFixed(2)} vs. Plaintext 172.51</div>`;
+      document.getElementById('jobChartBox').innerHTML = renderBars([['Plaintext χ²', 172.51, '#64748b'], ['Encrypted DP χ²', x2, '#1d4ed8']], 200);
     }
-    await refreshCluster();
-  } finally {
-    btn.disabled = false;
-  }
+    await refreshAll();
+  } finally { btn.disabled = false; }
 }
 
-function renderCompareChart(items, maxScale) {
-  const rows = items.map(([label, val, color]) => {
-    const pct = Math.min(100, (Math.abs(val) / maxScale) * 100);
-    return `
-      <div style="margin-bottom:10px;">
-        <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">
-          <span style="font-weight:600; color:var(--ink-2);">${esc(label)}</span>
-          <span class="mono" style="font-weight:700;">${val.toFixed(3)}</span>
-        </div>
-        <div style="height:10px; background:var(--surface-subtle); border-radius:6px; overflow:hidden;">
-          <div style="height:100%; width:${pct}%; background:${color}; border-radius:6px;"></div>
-        </div>
-      </div>
-    `;
-  }).join('');
-  return `<div style="border:1px solid var(--border); border-radius:8px; padding:12px 14px; background:var(--bg);">${rows}</div>`;
+function renderBars(items, maxS) {
+  return `<div style="border:1px solid var(--border); border-radius:8px; padding:12px; background:var(--bg);">${items.map(([l,v,c]) => `<div style="margin-bottom:8px;"><div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:3px;"><span>${esc(l)}</span><strong class="mono">${v.toFixed(3)}</strong></div><div style="height:9px; background:var(--surface-subtle); border-radius:5px; overflow:hidden;"><div style="height:100%; width:${Math.min(100,(Math.abs(v)/maxS)*100)}%; background:${c};"></div></div></div>`).join('')}</div>`;
 }
 
 async function runPolicy403() {
-  const r = await fetch('/ui-api/query', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ tenant_id: 'consortium-bank-eu', payload: { template: 'stratified_crosstab', rows: 2, cols: 2, site_tables: [[10,2,2,10],[10,2,2,10]], epsilon: 0.5 } })
-  });
+  const r = await fetch('/ui-api/query', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tenant_id: 'consortium-bank-eu', payload: { template: 'stratified_crosstab', rows: 2, cols: 2, site_tables: [[10,2,2,10],[10,2,2,10]], epsilon: 0.5 } }) });
   const j = await r.json();
-  DONE_STEPS.s4 = true; updateOnboarding();
-  document.getElementById('govPolicyResult').innerHTML = `<div class="callout callout-green"><strong>Verified Fail-Closed k-Anonymity (HTTP ${j.http_status}):</strong> Held gateway refused 2-site query (<code>${esc(j.response?.error || JSON.stringify(j.response))}</code>).</div>`;
+  document.getElementById('govPolicyResult').innerHTML = `<div class="callout callout-green"><strong>Verified k-Anonymity Floor (HTTP ${j.http_status}):</strong> ${esc(j.response?.error || JSON.stringify(j.response))}</div>`;
 }
 
 async function runPolicy401() {
-  const r = await fetch('/ui-api/query', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ tenant_id: 'consortium-bank-eu', use_wrong_token: true, payload: { template: 'stratified_crosstab', rows: 2, cols: 2, site_tables: [[42,6,8,39],[38,9,7,41],[45,5,10,35],[40,8,9,38]], epsilon: 0.5 } })
-  });
+  const r = await fetch('/ui-api/query', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tenant_id: 'consortium-bank-eu', use_wrong_token: true, payload: { template: 'stratified_crosstab', rows: 2, cols: 2, site_tables: [[42,6,8,39],[38,9,7,41],[45,5,10,35],[40,8,9,38]], epsilon: 0.5 } }) });
   const j = await r.json();
-  DONE_STEPS.s4 = true; updateOnboarding();
-  document.getElementById('govPolicyResult').innerHTML = `<div class="callout callout-green"><strong>Verified Cross-Tenant Isolation (HTTP ${j.http_status}):</strong> Held gateway rejected invalid bearer token (<code>${esc(j.response?.error || JSON.stringify(j.response))}</code>).</div>`;
+  document.getElementById('govPolicyResult').innerHTML = `<div class="callout callout-green"><strong>Verified Cross-Tenant Isolation (HTTP ${j.http_status}):</strong> ${esc(j.response?.error || JSON.stringify(j.response))}</div>`;
+}
+
+function inspectReceipt(idx) {
+  const rec = (CLUSTER?.audit_bank?.receipts || [])[idx];
+  if (!rec) return;
+  document.getElementById('receiptModalPre').textContent = JSON.stringify(rec, null, 2);
+  document.getElementById('receiptModal').classList.add('open');
 }
 
 function downloadAuditBundle() {
@@ -996,7 +857,7 @@ function downloadAuditBundle() {
   document.body.appendChild(a); a.click(); a.remove();
 }
 
-initSamples().then(refreshCluster);
+initSamples().then(refreshAll);
 </script>
 </body>
 </html>
