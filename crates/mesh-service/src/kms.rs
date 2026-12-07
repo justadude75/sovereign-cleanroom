@@ -282,6 +282,25 @@ impl MasterKeyProvider for WindowsDpapiProvider {
 }
 
 pub fn active_kms_provider() -> Box<dyn MasterKeyProvider> {
+    if let Ok(module_path) = std::env::var("SMESH_PKCS11_MODULE")
+        && !module_path.trim().is_empty()
+    {
+        let slot_id = std::env::var("SMESH_PKCS11_SLOT")
+            .ok()
+            .and_then(|s| s.parse::<u64>().ok())
+            .unwrap_or(0);
+        let pin = std::env::var("SMESH_PKCS11_PIN").unwrap_or_default();
+        let key_label = std::env::var("SMESH_PKCS11_KEY_LABEL")
+            .unwrap_or_else(|_| "smesh-master-kek".into());
+        return Box::new(crate::pkcs11_hsm::Pkcs11MasterKeyProvider {
+            backend: crate::pkcs11_hsm::NativePkcs11Module {
+                module_path: PathBuf::from(module_path),
+                slot_id,
+                pin,
+            },
+            key_label,
+        });
+    }
     if let Ok(hex_key) = std::env::var("SMESH_MASTER_KEY_HEX")
         && !hex_key.trim().is_empty()
     {

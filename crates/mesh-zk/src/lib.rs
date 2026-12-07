@@ -7,12 +7,17 @@
 //! 128-bit post-quantum Zero-Knowledge (`HidingFriPcs`), and sub-5s CPU proving!
 
 pub mod ascon_air;
+pub mod batched_air;
 pub mod config;
 pub mod greco_air;
 pub mod partial_decrypt_air;
 pub mod poseidon2_gadget;
 
 pub use ascon_air::{AsconBatchProof, prove_ascon_batch, verify_ascon_batch};
+pub use batched_air::{
+    BatchedPartialDecryptProof, BatchedStarkMetrics, prove_batched_partial_decryptions,
+    verify_batched_partial_decryptions,
+};
 pub use config::{SecurityLevel, Val};
 pub use greco_air::{GrecoRlweProof, prove_greco_rlwe, verify_greco_rlwe};
 pub use partial_decrypt_air::{

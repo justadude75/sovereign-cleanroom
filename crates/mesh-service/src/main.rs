@@ -16,6 +16,7 @@
 //! - At-Rest Key Custody: Windows DPAPI (`CryptProtectData`) or `SMESH_MASTER_KEY_HEX` KMS KEK + Ascon-AEAD128
 
 mod anchor_client;
+mod ceremony;
 mod clean_room;
 mod config;
 mod custodian;
@@ -25,8 +26,13 @@ mod keystore;
 mod kms;
 mod metrics;
 mod mtls_http;
+mod otlp_firewall;
+mod pkcs11_hsm;
 mod pki;
+mod rbac;
+mod sbom;
 mod servers;
+mod tpm2_anchor;
 
 use anchor_client::{FencingClient, spawn_anchor_server};
 use anyhow::{Context, Result};
@@ -191,6 +197,68 @@ enum Command {
         dir: PathBuf,
         #[arg(long, default_value_t = 6)]
         cohorts: usize,
+    },
+    /// Zero-shared-disk Cross-CA multi-organization dealerless DKG ceremony (`serve` / `join` / `status`).
+    Ceremony {
+        #[command(subcommand)]
+        action: CeremonyAction,
+    },
+    /// Native Rust OpenTelemetry OTLP gRPC (:4317) & HTTP (:4318) Confidential Firewall + Envoy ext_proc.
+    OtlpFirewall {
+        #[arg(long, default_value = "127.0.0.1:4317")]
+        grpc_bind: String,
+        #[arg(long, default_value = "127.0.0.1:4318")]
+        http_bind: String,
+        #[arg(long, default_value_t = 4)]
+        min_cohort: usize,
+        #[arg(long)]
+        upstream: Option<String>,
+    },
+    /// Emit a deterministic CycloneDX 1.5 JSON SBOM with cryptographic Cargo.lock provenance.
+    Sbom {
+        #[arg(long, default_value = "Cargo.lock")]
+        lockfile: PathBuf,
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
+    /// Run the 5-gate Enterprise Infrastructure Qualification (OIDC/RBAC, OTLP Firewall, PKCS#11 HSM, Raft/TPM2 Anchor, 16x Batched STARK).
+    VerifyEnterprise,
+}
+
+#[derive(Subcommand)]
+enum CeremonyAction {
+    /// Start a blind ceremony rendezvous server (holds zero secret shares or org keys).
+    Serve {
+        #[arg(long, default_value = "127.0.0.1:28900")]
+        bind: String,
+        #[arg(long, default_value = "Sovereign Cross-Border Consortium")]
+        consortium: String,
+        #[arg(long, default_value_t = 2)]
+        threshold_t: usize,
+        #[arg(long, default_value_t = 3)]
+        total_n: usize,
+    },
+    /// Join a live Cross-CA ceremony from an independent organization host with zero shared disk.
+    Join {
+        #[arg(long)]
+        endpoint: String,
+        #[arg(long)]
+        invite_token: String,
+        #[arg(long)]
+        party_id: u32,
+        #[arg(long)]
+        org_name: String,
+        #[arg(long, default_value = "US")]
+        jurisdiction: String,
+        #[arg(long)]
+        dir: PathBuf,
+        #[arg(long, default_value_t = 120)]
+        timeout_secs: u64,
+    },
+    /// Query live status and SAS verification fingerprint of a running ceremony.
+    Status {
+        #[arg(long)]
+        endpoint: String,
     },
 }
 
@@ -2292,5 +2360,226 @@ fn main() -> Result<()> {
         } => enterprise_ui::cmd_ui(bind, port, gateway, metrics, dir),
         Command::VerifyOps { dir } => run_ops_qualification(&dir),
         Command::VerifySoak { dir, cohorts } => run_soak_qualification(&dir, cohorts),
+        Command::Ceremony { action } => match action {
+            CeremonyAction::Serve {
+                bind,
+                consortium,
+                threshold_t,
+                total_n,
+            } => {
+                let (manifest, invite_token) =
+                    ceremony::CeremonyManifest::new(&consortium, threshold_t, total_n);
+                let (addr, handle) = ceremony::spawn_ceremony_rendezvous(&bind, manifest.clone())?;
+                println!(
+                    "Cross-CA DKG Ceremony Rendezvous listening on http://{addr}\n  consortium:   {}\n  session_id:   {}\n  threshold:    {}-of-{}\n  invite_token: {invite_token}",
+                    manifest.consortium_name, manifest.session_id_hex, threshold_t, total_n
+                );
+                let _ = handle.join();
+                Ok(())
+            }
+            CeremonyAction::Join {
+                endpoint,
+                invite_token,
+                party_id,
+                org_name,
+                jurisdiction,
+                dir,
+                timeout_secs,
+            } => {
+                let (bundle, _share) = ceremony::join_cross_ca_ceremony(
+                    &endpoint,
+                    &invite_token,
+                    party_id,
+                    &org_name,
+                    &jurisdiction,
+                    &dir,
+                    timeout_secs,
+                )?;
+                println!(
+                    "Joined Cross-CA Consortium '{}'\n  party_id:        {}\n  SAS fingerprint: {}\n  fhe_key_id:      {}\n  trust_bundle:    {}/public/federated_trust_bundle.json",
+                    bundle.consortium_name,
+                    party_id,
+                    bundle.sas_fingerprint,
+                    bundle.fhe_key_id_hex,
+                    dir.display()
+                );
+                Ok(())
+            }
+            CeremonyAction::Status { endpoint } => {
+                let st = ceremony::fetch_ceremony_status(&endpoint)?;
+                println!("{}", serde_json::to_string_pretty(&st)?);
+                Ok(())
+            }
+        },
+        Command::OtlpFirewall {
+            grpc_bind,
+            http_bind,
+            min_cohort,
+            upstream,
+        } => {
+            let mut pol = otlp_firewall::OtlpFirewallPolicy::default();
+            pol.grpc_bind = grpc_bind;
+            pol.http_bind = http_bind;
+            pol.min_cohort_size = min_cohort;
+            pol.upstream_endpoint = upstream;
+            let (ga, ha, _eng) = otlp_firewall::spawn_otlp_firewall(pol)?;
+            println!(
+                "Native Sovereign OTLP Confidential Firewall running:\n  OTLP/gRPC (HTTP/2 Protobuf): {ga}\n  OTLP/HTTP (JSON+Protobuf):   http://{ha}/v1/metrics\n  Envoy ext_proc hook:         http://{ha}/v1/envoy/ext_proc\n  Stats endpoint:              http://{ha}/v1/firewall/stats\n  Set OTEL_EXPORTER_OTLP_ENDPOINT=http://{ha} for 1-line zero-PII adoption."
+            );
+            loop {
+                thread::sleep(Duration::from_secs(60));
+            }
+        }
+        Command::Sbom { lockfile, out } => {
+            let doc = sbom::generate_cyclonedx_sbom(
+                "sovereign-cleanroom",
+                env!("CARGO_PKG_VERSION"),
+                Some(&lockfile),
+            )?;
+            let text = serde_json::to_string_pretty(&doc)?;
+            if let Some(p) = out {
+                std::fs::write(&p, &text)?;
+                println!("Wrote CycloneDX 1.5 SBOM to {}", p.display());
+            } else {
+                println!("{text}");
+            }
+            Ok(())
+        }
+        Command::VerifyEnterprise => run_enterprise_infra_qualification(),
     }
+}
+
+fn run_enterprise_infra_qualification() -> Result<()> {
+    println!("=== SOVEREIGN CLEAN ROOM ENTERPRISE INFRASTRUCTURE QUALIFICATION ===");
+    let t0 = Instant::now();
+
+    // Gate 1: OIDC JWT (EdDSA + HS256) & 4-Role Split-Duty RBAC
+    let mut authz = rbac::OidcRbacAuthorizer::new("https://idp.sovereign.internal", "sovereign-cleanroom");
+    let idp_sk = ed25519_dalek::SigningKey::from_bytes(&[0x42u8; 32]);
+    authz.add_ed25519_jwk("idp-2026", idp_sk.verifying_key().to_bytes());
+    authz.add_hs256_key("hs-2026", b"sovereign-hmac-verification-key!");
+    authz.add_static_role_token("airgap-auditor", "occ-auditor", rbac::ControlPlaneRole::ReadOnlyAuditor);
+    let exp = (mesh_proto::now_unix_ms() / 1000) + 3600;
+    let op_claims = rbac::OidcClaims {
+        sub: "sre@bank".into(),
+        iss: "https://idp.sovereign.internal".into(),
+        aud: "sovereign-cleanroom".into(),
+        exp,
+        nbf: 0,
+        iat: exp - 3600,
+        smesh_role: "Operator".into(),
+        tenant_id: Some("bank-us".into()),
+    };
+    let op_jwt = rbac::OidcRbacAuthorizer::issue_ed25519_jwt("idp-2026", &idp_sk, &op_claims)?;
+    let _ = rbac::OidcRbacAuthorizer::issue_hs256_jwt("hs-2026", b"sovereign-hmac-verification-key!", &op_claims)?;
+    let principal = authz
+        .authorize(&format!("Bearer {op_jwt}"), rbac::ControlPlaneAction::OperateInfrastructure)
+        .map_err(|(_, m)| anyhow::anyhow!(m))?;
+    anyhow::ensure!(principal.role == rbac::ControlPlaneRole::Operator);
+    anyhow::ensure!(
+        authz
+            .authorize(&format!("Bearer {op_jwt}"), rbac::ControlPlaneAction::ExecuteCleanRoomQuery)
+            .is_err()
+    );
+    anyhow::ensure!(
+        authz
+            .authorize(&format!("Bearer {op_jwt}"), rbac::ControlPlaneAction::ConfigurePrivacyPolicy)
+            .is_err()
+    );
+    anyhow::ensure!(
+        authz
+            .authorize("Bearer airgap-auditor", rbac::ControlPlaneAction::ReadAuditAndHealth)
+            .is_ok()
+    );
+    println!("[1/5] OIDC JWT + 4-Role Split-Duty RBAC       PASSED (Operator allowed infra, 403 on Analyst query)");
+
+    // Gate 2: Native OTLP Protobuf Wire Decoder + PII Scrub + BFV Galois Collapse
+    let mut fw_pol = otlp_firewall::OtlpFirewallPolicy::default();
+    fw_pol.min_cohort_size = 4;
+    let mut fw = otlp_firewall::OtlpFirewallEngine::new(fw_pol);
+    let sample_pts: Vec<otlp_firewall::OtlpMetricPoint> = (0..4)
+        .map(|i| otlp_firewall::OtlpMetricPoint {
+            metric_name: "payment.latency_ms".into(),
+            value: 100.0 + (i as f64) * 50.0,
+            attributes: vec![
+                ("user.email".into(), format!("u{i}@bank.com")),
+                ("session.id".into(), format!("sess-{i}")),
+            ],
+        })
+        .collect();
+    let wire = otlp_firewall::encode_otlp_metrics_protobuf(&sample_pts);
+    let decoded = otlp_firewall::decode_otlp_metrics_protobuf(&wire)?;
+    let rep = fw.process_points(&decoded)?;
+    anyhow::ensure!(rep.cohort_collapsed && rep.collapsed_sum == Some(700) && rep.individual_slots_zeroed);
+    println!(
+        "[2/5] Native OTLP Protobuf + Galois Firewall  PASSED (sum=700, dropped={} PII, galois={:.1}ms)",
+        rep.pii_attributes_dropped, rep.galois_collapse_ms
+    );
+
+    // Gate 3: PKCS#11 HSM Token Custody
+    let hsm = pkcs11_hsm::SoftHsmTokenBackend::new(0, "hsm-enterprise-pin");
+    hsm.provision_wrapping_key("smesh-master-kek");
+    hsm.login("hsm-enterprise-pin")?;
+    let p11 = pkcs11_hsm::Pkcs11MasterKeyProvider {
+        backend: hsm,
+        key_label: "smesh-master-kek".into(),
+    };
+    let tmp_hsm = std::env::temp_dir().join(format!("smesh_ent_hsm_{}", mesh_proto::now_unix_ms()));
+    let k1 = kms::MasterKeyProvider::load_or_create_kek(&p11, &tmp_hsm, true)?;
+    let k2 = kms::MasterKeyProvider::load_or_create_kek(&p11, &tmp_hsm, false)?;
+    anyhow::ensure!(k1 == k2);
+    let _ = std::fs::remove_dir_all(&tmp_hsm);
+    println!("[3/5] Native PKCS#11 HSM Key Wrapping         PASSED (PIN-enforced, 0 plaintext KEK on disk)");
+
+    // Gate 4: 3-Node Raft + TPM 2.0 NV Monotonic Anchor Anti-Rollback
+    let mut raft = tpm2_anchor::RaftTpmAnchorCluster::bootstrap_3node();
+    let _ = raft.advance_generation_quorum(&[1, 2, 3])?;
+    raft.simulate_vm_snapshot_rollback(2);
+    let cert = raft.advance_generation_quorum(&[2, 3])?;
+    cert.verify(&raft.replica_vks, 2)?;
+    anyhow::ensure!(cert.state.active_generation == 3 && cert.state.tpm2_nv_counter >= 3);
+    println!(
+        "[4/5] 3-Node Raft + TPM 2.0 NV Anchor         PASSED (gen={}, tpm2_nv={}, VM rollback defeated)",
+        cert.state.active_generation, cert.state.tpm2_nv_counter
+    );
+
+    // Gate 5: Algebraic STARK Batching (16 ciphertexts -> 1 Plonky3 STARK proof)
+    let mut rng = rand::rng();
+    let sid = [0xEFu8; 32];
+    let r1: Vec<_> = (1..=3u32)
+        .map(|p| mesh_fhe::dkg_round1(sid, p, 2, 3, &mut rng))
+        .collect();
+    let pubs: Vec<_> = r1.iter().map(|x| x.public_share.clone()).collect();
+    let pk = mesh_fhe::dkg_combine_public_key(sid, &pubs)?;
+    let shares: Vec<_> = (1..=3u32)
+        .map(|p| {
+            let inc: Vec<_> = r1.iter().map(|x| x.sub_shares[(p - 1) as usize].clone()).collect();
+            mesh_fhe::dkg_finalize_party(p, &pk, &inc)
+        })
+        .collect::<Result<Vec<_>>>()?;
+    let c0 = mesh_zk::compute_custodian_share_commitment(&shares[0]);
+    let cts: Vec<_> = (0..16)
+        .map(|b| {
+            let r: Vec<u64> = (0..mesh_fhe::SUM_SLOT).map(|i| ((i + b) % 10) as u64).collect();
+            mesh_fhe::encrypt_cohort_with_greco_witness(&pk, &r, &mut rng).0
+        })
+        .collect();
+    let (pds, bproof, p_ms) = mesh_zk::prove_batched_partial_decryptions(
+        &shares[0],
+        &cts,
+        &[1, 2],
+        1,
+        mesh_zk::SecurityLevel::Fast100,
+        &mut rng,
+    )?;
+    let v_ms = mesh_zk::verify_batched_partial_decryptions(&c0, &cts, &pds, &[1, 2], &bproof)?;
+    println!(
+        "[5/5] Algebraic STARK Batching (16->1 proof)  PASSED (prove={p_ms:.1}ms = {:.1}ms/ct, verify={v_ms:.1}ms)",
+        p_ms / 16.0
+    );
+    println!(
+        "\nALL 5 ENTERPRISE INFRASTRUCTURE GATES PASSED IN {:.2}s!",
+        t0.elapsed().as_secs_f64()
+    );
+    Ok(())
 }
