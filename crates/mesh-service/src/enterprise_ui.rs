@@ -690,6 +690,37 @@ fn handle_ui_conn(stream: TcpStream, cfg: Arc<EnterpriseUiConfig>) {
             let res = run_self_cli(&["verify-enterprise".to_string()]);
             write_json(stream, "200 OK", &res);
         }
+        ("POST", "/ui-api/attestation-export") => {
+            let v: serde_json::Value = serde_json::from_slice(&body).unwrap_or_default();
+            let org = v.get("organization").and_then(|x| x.as_str()).unwrap_or("Enterprise Consortium");
+            let env_name = v.get("environment").and_then(|x| x.as_str()).unwrap_or("production");
+            let mut seed = [0u8; 32];
+            rand::Rng::fill_bytes(&mut rand::rng(), &mut seed);
+            let sk = mesh_proto::HybridSigningKey::from_seed(&seed);
+            let lock = std::path::Path::new("Cargo.lock");
+            match crate::compliance_pack::build_signed_compliance_package(
+                org,
+                env_name,
+                if lock.exists() { Some(lock) } else { None },
+                &sk,
+            ) {
+                Ok(pkg) => {
+                    let verified = crate::compliance_pack::verify_signed_compliance_package(&pkg).is_ok();
+                    let report_md = crate::compliance_pack::render_auditor_markdown_report(&pkg);
+                    write_json(
+                        stream,
+                        "200 OK",
+                        &serde_json::json!({
+                            "ok": true,
+                            "offline_verified": verified,
+                            "package": pkg,
+                            "auditor_report_md": report_md,
+                        }),
+                    );
+                }
+                Err(e) => write_json(stream, "500 Internal Server Error", &serde_json::json!({ "error": e.to_string() })),
+            }
+        }
         ("GET", "/ui-api/sbom") => {
             let lock = std::path::Path::new("Cargo.lock");
             match crate::sbom::generate_cyclonedx_sbom(

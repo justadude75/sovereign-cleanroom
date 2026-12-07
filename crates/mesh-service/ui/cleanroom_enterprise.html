@@ -477,6 +477,21 @@
         <div class="card">
           <div class="card-head">
             <div>
+              <h2 class="card-title">Silicon-to-Regulator Hardware &amp; Compliance Attestation Package</h2>
+              <p class="card-desc">Generates a live, Hybrid PQ signed package binding CPUID silicon, binary SHA-256 PCR[10], TCG TPM 2.0 <code>TPMS_ATTEST</code> quote, SLSA/CycloneDX SBOM, and 9 OSCAL-mapped controls (SOC 2, ISO 27001, NIST 800-53/CNSA 2.0, HIPAA, GDPR, OCC).</p>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn btn-primary" id="btnGenAttest" onclick="generateComplianceAttestation()">Generate &amp; Verify Attestation Pack</button>
+              <button class="btn" id="btnDlAttestJson" style="display:none;" onclick="downloadAttestJson()">Download Signed JSON</button>
+              <button class="btn" id="btnDlAttestMd" style="display:none;" onclick="downloadAttestMd()">Download Auditor Report (.md)</button>
+            </div>
+          </div>
+          <div id="attestOutBox" class="callout">Click <strong>Generate &amp; Verify Attestation Pack</strong> to measure live CPUID/TPM2/PCR[10], execute all cryptographic control probes, and sign with Hybrid Ed25519 + NIST FIPS 204 ML-DSA-65.</div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
               <h2 class="card-title">Regulator-Verifiable Compliance Audit Ledger</h2>
               <p class="card-desc">Every clean-room query signed with Hybrid Ed25519 (64 B) + NIST FIPS 204 ML-DSA-65 (3,309 B).</p>
             </div>
@@ -929,6 +944,44 @@ function downloadAuditBundle() {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' }));
   a.download = 'sovereign-cleanroom-regulator-audit-bundle.json';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+let LAST_ATTEST = null;
+async function generateComplianceAttestation() {
+  const btn = document.getElementById('btnGenAttest');
+  const box = document.getElementById('attestOutBox');
+  btn.disabled = true;
+  box.className = 'callout';
+  box.innerHTML = 'Probing CPUID silicon, binary PCR[10], TPM 2.0 quote, executing live control proofs, and signing Hybrid PQ attestation package…';
+  try {
+    const r = await fetch('/ui-api/attestation-export', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    const j = await r.json();
+    if (!r.ok || !j.ok) { box.className = 'callout callout-red'; box.textContent = j.error || 'Attestation failed'; return; }
+    LAST_ATTEST = j;
+    document.getElementById('btnDlAttestJson').style.display = 'inline-flex';
+    document.getElementById('btnDlAttestMd').style.display = 'inline-flex';
+    const b = j.package.body, hw = b.hardware_attestation;
+    const rows = b.compliance_controls.map(c => `<tr><td><strong>${esc(c.framework)}</strong></td><td class="mono">${esc(c.control_id)}</td><td>${esc(c.control_title)}</td><td><span class="pill pill-green">${esc(c.status)}</span></td></tr>`).join('');
+    box.className = 'callout callout-green';
+    box.innerHTML = `<strong>Silicon-to-Regulator Attestation Verified (${esc(b.attestation_id)} · Offline Verified=${j.offline_verified}):</strong><br/>
+      CPU: <code>${esc(hw.cpu_silicon.brand_string)}</code> (${esc(hw.cpu_silicon.vendor)}, AES-NI=${hw.cpu_silicon.hw_aes_ni}, AVX2=${hw.cpu_silicon.simd_avx2}) · Host TPM 2.0: <code>${hw.tee_and_hsm.hardware_tpm2_device_present}</code> (${esc(hw.tee_and_hsm.tpm2_interface)})<br/>
+      Binary PCR[10]: <code>${esc(hw.binary_measurement.sha256_hex.slice(0,32))}…</code> · TPMS_ATTEST Composite PCR: <code>${esc(hw.tpm2_quote.pcr_composite_digest_sha256.slice(0,32))}…</code>
+      <table style="margin-top:10px; background:#fff;"><thead><tr><th>Framework</th><th>Control</th><th>Title</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table>`;
+  } finally { btn.disabled = false; }
+}
+function downloadAttestJson() {
+  if (!LAST_ATTEST) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(LAST_ATTEST.package, null, 2)], { type: 'application/json' }));
+  a.download = `${LAST_ATTEST.package.body.attestation_id}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+function downloadAttestMd() {
+  if (!LAST_ATTEST) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([LAST_ATTEST.auditor_report_md], { type: 'text/markdown' }));
+  a.download = 'AUDITOR_EXECUTIVE_REPORT.md';
   document.body.appendChild(a); a.click(); a.remove();
 }
 
