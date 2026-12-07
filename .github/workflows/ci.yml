@@ -26,6 +26,6 @@ jobs:
         run: cargo build --release --workspace
       - name: Run unit & cryptographic tests
         run: cargo test --release --workspace
-      - name: Run full E2E Clean Room & OTel Firewall verification
+      - name: Run 17-Gate Clean Room & OTel Firewall Qualification
         shell: bash
-        run: ./target/release/sovereign-mesh verify-e2e
+        run: ./target/release/sovereign-mesh verify-ops

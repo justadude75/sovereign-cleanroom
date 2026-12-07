@@ -59,9 +59,9 @@ flowchart LR
 cargo build --release --workspace
 cargo test --release --workspace
 
-# Run full end-to-end verification (Dealerless DKG, PASTA-3, GrecoRlweAir,
-# PartialDecryptAir, Byzantine failover, DP budget governor & Hybrid PQ audit)
-./target/release/sovereign-mesh verify-e2e
+# Run full 17-gate 9-process operational & clean-room qualification (Dealerless DKG,
+# PASTA-3, GrecoRlweAir, PartialDecryptAir, Byzantine failover, DP budget & Hybrid PQ audit)
+./target/release/sovereign-mesh verify-ops
 ```
 
 ### 2. Launch the 9-Workload Consortium Bus Locally (Docker Compose)
@@ -86,6 +86,17 @@ kubectl apply -f deploy/k8s/sovereign-mesh-cleanroom.yaml
 python showcase/server.py --port 8787
 # Open http://127.0.0.1:8787/
 ```
+
+### 5. Reproducible Public Dataset Validation (OTLP/JSON + Cross-Border Banks + EPA eGRID)
+
+```bash
+python examples/validate_public_datasets.py
+```
+
+Boots a live 9-role Hybrid PQ mTLS cluster and cross-validates encrypted outputs against independent analytical ground truth across three structured end-use-case datasets (`examples/datasets/`):
+- **CNCF OpenTelemetry Astronomy Shop (`otel_astronomy_shop_otlp.json`):** Seals OTLP/JSON latency points via `mesh_edge` C-FFI into `124 B` Ascon-AEAD128 (`51 B` SCHC) and `48 B` PASTA-3 frames (`0 B` PII leaked).
+- **Cross-Border Bank Consortium (`consortium_cross_border_banks.csv`):** Clips a `+99999.0` poisoned bank contributor (preventing `+20,000.4` poisoning collapse) and solves 4-bank **Federated Ridge Regression** ($\hat{\beta} = [1.960, 1.466]$ vs. analytical ground truth $[1.958, 1.467]$).
+- **EPA eGRID Emissions (`epa_egrid_carbon_mrv.csv`) & Fail-Closed Governance:** Encrypted stratified crosstab ($\chi^2 = 165.96$ vs. plaintext $172.51$), `401` cross-tenant isolation, `403` $k$-anonymity floor, `429` DP budget exhaustion, and Hybrid `Ed25519 + NIST FIPS 204 ML-DSA-65` audit receipts.
 
 ---
 

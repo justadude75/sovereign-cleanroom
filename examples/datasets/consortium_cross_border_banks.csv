@@ -1,0 +1,6 @@
+institution,jurisdiction,role,g0_dti,g1_ltv,g2_util,g3_delinq,g4_cashflow,g5_sector,g6_fx,g7_aml
+US-OCC-Bank-Alpha,US,honest,0.82,0.45,-0.30,1.10,0.65,-0.20,0.40,0.95
+EU-EBA-Bank-Beta,EU,honest,0.78,0.52,-0.25,1.05,0.72,-0.15,0.35,0.88
+SG-MAS-Bank-Gamma,SG,honest,0.86,0.48,-0.35,1.15,0.60,-0.25,0.45,0.92
+UK-PRA-Bank-Delta,UK,honest,0.74,0.43,-0.28,1.08,0.68,-0.18,0.38,0.90
+Rogue-Insider-Node,EXT,poisoned,99999.0,99999.0,-99999.0,99999.0,99999.0,-99999.0,99999.0,99999.0

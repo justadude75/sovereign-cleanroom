@@ -8,7 +8,7 @@ We welcome pull requests, security reviews, benchmark improvements, and OpenTele
 cargo fmt --all -- --check
 RUSTFLAGS="-D warnings" cargo build --release --workspace
 cargo test --release --workspace
-./target/release/sovereign-mesh verify-e2e
+./target/release/sovereign-mesh verify-ops
 ```
 
 ## Licensing of Contributions
