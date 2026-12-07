@@ -20,6 +20,7 @@ mod clean_room;
 mod config;
 mod custodian;
 mod edge_ingest;
+mod enterprise_ui;
 mod keystore;
 mod kms;
 mod metrics;
@@ -162,6 +163,22 @@ enum Command {
         dir: PathBuf,
         #[arg(long)]
         config: Option<PathBuf>,
+    },
+    /// Launch the Enterprise Operator & Analyst Workbench UI wired to a live held 9-role cluster.
+    Ui {
+        #[arg(long, default_value = "127.0.0.1")]
+        bind: String,
+        #[arg(long, default_value_t = 8791)]
+        port: u16,
+        /// Optional existing gateway REST host:port (auto-boots a held 9-role cluster if omitted).
+        #[arg(long)]
+        gateway: Option<String>,
+        /// Optional existing Prometheus metrics host:port.
+        #[arg(long)]
+        metrics: Option<String>,
+        /// Working directory for auto-booted cluster state.
+        #[arg(long)]
+        dir: Option<PathBuf>,
     },
     /// Full 17-gate 9-process distributed operational & clean-room qualification.
     VerifyOps {
@@ -2266,6 +2283,13 @@ fn main() -> Result<()> {
             dir,
             config,
         } => cmd_restore(backup, dir, config),
+        Command::Ui {
+            bind,
+            port,
+            gateway,
+            metrics,
+            dir,
+        } => enterprise_ui::cmd_ui(bind, port, gateway, metrics, dir),
         Command::VerifyOps { dir } => run_ops_qualification(&dir),
         Command::VerifySoak { dir, cohorts } => run_soak_qualification(&dir, cohorts),
     }
