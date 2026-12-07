@@ -9,7 +9,7 @@
 [![Edge SDK: MIT OR Apache-2.0](https://img.shields.io/badge/edge%20sdk-MIT%20OR%20Apache--2.0-059669.svg)](LICENSE-MIT)
 [![Rust](https://img.shields.io/badge/rust-edition%202024-111827.svg)](Cargo.toml)
 
-[Onboarding Guide](docs/ONBOARDING.md) · [Enterprise Control Plane](#quick-start-enterprise-control-plane--held-9-role-cluster) · [Operator Runbook](docs/OPERATOR_RUNBOOK.md) · [OTel Firewall Guide](docs/OTEL_FIREWALL_GUIDE.md) · [Architecture](docs/ARCHITECTURE.md) · [Cryptography](docs/CRYPTOGRAPHY.md) · [Threat Model](docs/THREAT_MODEL.md) · [Licensing](COMMERCIAL_LICENSING.md)
+[Product Explainer](docs/PRODUCT_EXPLAINER.md) · [Wiki Knowledge Base](wiki/Home.md) · [Onboarding Guide](docs/ONBOARDING.md) · [Operator Runbook](docs/OPERATOR_RUNBOOK.md) · [Reporting & Audit](docs/REPORTING_AND_AUDIT_GUIDE.md) · [OTel Firewall](docs/OTEL_FIREWALL_GUIDE.md) · [Architecture](docs/ARCHITECTURE.md) · [Threat Model](docs/THREAT_MODEL.md) · [Licensing](COMMERCIAL_LICENSING.md)
 
 </div>
 
@@ -94,6 +94,20 @@ kubectl apply -f deploy/k8s/sovereign-mesh-cleanroom.yaml
 ```
 
 See [`docs/OPERATOR_RUNBOOK.md`](docs/OPERATOR_RUNBOOK.md) for Day-0 KMS/HSM key ceremonies, online FHE & mTLS certificate rotation, device revocation, backup/restore, and Prometheus alerting.
+
+---
+
+## Incremental Adoption Funnel & Documentation
+
+Start at the stage that matches your role:
+
+| Funnel Stage | Audience | Resource |
+| --- | --- | --- |
+| **1. Discover** | CISOs, Data Officers, Architects | [`docs/PRODUCT_EXPLAINER.md`](docs/PRODUCT_EXPLAINER.md) · [`wiki/Home.md`](wiki/Home.md) |
+| **2. Evaluate Trust Model** | Security Engineers, Cryptographers | [`wiki/01-Architecture-and-Trust-Boundaries.md`](wiki/01-Architecture-and-Trust-Boundaries.md) · [`docs/CRYPTOGRAPHY.md`](docs/CRYPTOGRAPHY.md) · [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md) |
+| **3. Deploy & Maintain** | Platform SREs, DevOps Engineers | [`docs/ONBOARDING.md`](docs/ONBOARDING.md) · [`wiki/02-Deployment-and-Maintenance-Guide.md`](wiki/02-Deployment-and-Maintenance-Guide.md) · [`docs/OPERATOR_RUNBOOK.md`](docs/OPERATOR_RUNBOOK.md) |
+| **4. Audit & Report** | Regulators, Compliance & Security Teams | [`docs/REPORTING_AND_AUDIT_GUIDE.md`](docs/REPORTING_AND_AUDIT_GUIDE.md) · [`wiki/03-Security-Audit-and-Reporting.md`](wiki/03-Security-Audit-and-Reporting.md) · [`SECURITY.md`](SECURITY.md) |
+| **5. Resolve Questions** | Legal, Procurement, Engineering Leads | [`wiki/04-FAQ-and-Glossary.md`](wiki/04-FAQ-and-Glossary.md) · [`COMMERCIAL_LICENSING.md`](COMMERCIAL_LICENSING.md) |
 
 ---
 
