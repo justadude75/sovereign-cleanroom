@@ -44,12 +44,44 @@ pub struct EnterpriseUiConfig {
 
 fn write_http(mut stream: TcpStream, status: &str, content_type: &str, body: &[u8]) {
     let hdr = format!(
-        "HTTP/1.1 {status}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n",
+        "HTTP/1.1 {status}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nReferrer-Policy: no-referrer\r\nPermissions-Policy: camera=(), microphone=(), geolocation=()\r\nConnection: close\r\n\r\n",
         body.len()
     );
     let _ = stream.write_all(hdr.as_bytes());
     let _ = stream.write_all(body);
     let _ = stream.flush();
+}
+
+/// Optional production OIDC/JWT RBAC gate activated when `SMESH_AUTH_REQUIRED=1`,
+/// `SMESH_OIDC_HS256_SECRET`, or `SMESH_OIDC_ED25519_VK_HEX` is configured in the environment.
+fn enforce_prod_rbac_if_enabled(
+    auth_header: Option<&str>,
+    action: crate::rbac::ControlPlaneAction,
+) -> std::result::Result<(), (u16, String)> {
+    let hs = std::env::var("SMESH_OIDC_HS256_SECRET").ok().filter(|s| !s.trim().is_empty());
+    let ed = std::env::var("SMESH_OIDC_ED25519_VK_HEX").ok().filter(|s| !s.trim().is_empty());
+    let req = std::env::var("SMESH_AUTH_REQUIRED").ok().as_deref() == Some("1");
+    if hs.is_none() && ed.is_none() && !req {
+        return Ok(());
+    }
+    let issuer = std::env::var("SMESH_OIDC_ISSUER")
+        .unwrap_or_else(|_| "https://idp.sovereign.internal".into());
+    let audience = std::env::var("SMESH_OIDC_AUDIENCE")
+        .unwrap_or_else(|_| "sovereign-cleanroom".into());
+    let mut authz = crate::rbac::OidcRbacAuthorizer::new(&issuer, &audience);
+    if let Some(secret) = hs {
+        authz.add_hs256_key("default", secret.as_bytes());
+    }
+    if let Some(vk_hex) = ed
+        && let Ok(raw) = hex::decode(vk_hex.trim())
+        && raw.len() == 32
+    {
+        let mut arr = [0u8; 32];
+        arr.copy_from_slice(&raw);
+        authz.add_ed25519_jwk("default", arr);
+    }
+    let hdr = auth_header.unwrap_or("");
+    authz.authorize(hdr, action).map(|_| ())
 }
 
 fn write_json(stream: TcpStream, status: &str, val: &serde_json::Value) {
@@ -452,6 +484,7 @@ fn handle_ui_conn(stream: TcpStream, cfg: Arc<EnterpriseUiConfig>) {
     let path = parts[1].split('?').next().unwrap_or("/");
 
     let mut content_len = 0usize;
+    let mut auth_header: Option<String> = None;
     loop {
         let mut line = String::new();
         if reader.read_line(&mut line).unwrap_or(0) == 0 {
@@ -461,15 +494,36 @@ fn handle_ui_conn(stream: TcpStream, cfg: Arc<EnterpriseUiConfig>) {
         if t.is_empty() {
             break;
         }
-        if let Some((k, v)) = t.split_once(':')
-            && k.eq_ignore_ascii_case("content-length")
-        {
-            content_len = v.trim().parse().unwrap_or(0);
+        if let Some((k, v)) = t.split_once(':') {
+            if k.eq_ignore_ascii_case("content-length") {
+                content_len = v.trim().parse().unwrap_or(0);
+            } else if k.eq_ignore_ascii_case("authorization") {
+                auth_header = Some(v.trim().to_string());
+            }
         }
     }
     let mut body = vec![0u8; content_len.min(2 * 1024 * 1024)];
     if !body.is_empty() && reader.read_exact(&mut body).is_err() {
         write_json(stream, "400 Bad Request", &serde_json::json!({ "error": "truncated body" }));
+        return;
+    }
+
+    // Fail-closed live OIDC/RBAC middleware when production auth env vars are configured
+    let required_action = if path.starts_with("/ui-api/ops/") {
+        Some(crate::rbac::ControlPlaneAction::OperateInfrastructure)
+    } else if path == "/ui-api/query" || path == "/ui-api/pasta-live" {
+        Some(crate::rbac::ControlPlaneAction::ExecuteCleanRoomQuery)
+    } else {
+        None
+    };
+    if let Some(act) = required_action
+        && let Err((code, msg)) = enforce_prod_rbac_if_enabled(auth_header.as_deref(), act)
+    {
+        write_json(
+            stream,
+            status_text(code),
+            &serde_json::json!({ "error": msg, "http_status": code }),
+        );
         return;
     }
 
@@ -484,11 +538,20 @@ fn handle_ui_conn(stream: TcpStream, cfg: Arc<EnterpriseUiConfig>) {
                 "200 OK",
                 &serde_json::json!({
                     "status": if up { "ok" } else { "degraded" },
+                    "version": env!("CARGO_PKG_VERSION"),
                     "gateway_connected": up,
                     "gateway_host": cfg.gateway_host_port,
                     "metrics_host": cfg.metrics_host_port,
                     "held_cluster_pid": cfg.held_cluster_pid,
                 }),
+            );
+        }
+        ("GET", "/readyz") => {
+            let up = http_call(&cfg.gateway_host_port, "GET", "/api/v1/tenants", Some(&cfg.bank_token), None, 3).is_ok();
+            write_json(
+                stream,
+                if up { "200 OK" } else { "503 Service Unavailable" },
+                &serde_json::json!({ "ready": up, "version": env!("CARGO_PKG_VERSION") }),
             );
         }
         ("GET", "/ui-api/samples") => {

@@ -660,7 +660,7 @@ fn read_http1(stream: &mut TcpStream) -> Result<(String, String, String, Vec<u8>
 
 fn write_http1(stream: &mut TcpStream, status: &str, ct: &str, body: &[u8]) {
     let resp = format!(
-        "HTTP/1.1 {status}\r\nContent-Type: {ct}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+        "HTTP/1.1 {status}\r\nContent-Type: {ct}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n\r\n",
         body.len()
     );
     let _ = stream.write_all(resp.as_bytes());
@@ -808,6 +808,48 @@ pub fn spawn_otlp_firewall(
                 let mut stream = stream;
                 let Ok((method, path, ct, body)) = read_http1(&mut stream) else { return };
                 match (method.as_str(), path.as_str()) {
+                    ("GET", "/healthz") | ("GET", "/readyz") => {
+                        write_http1(
+                            &mut stream,
+                            "200 OK",
+                            "application/json",
+                            br#"{"status":"ok","ready":true,"component":"otlp-confidential-firewall"}"#,
+                        );
+                    }
+                    ("GET", "/metrics") => {
+                        let st = eng.lock().unwrap().stats.clone();
+                        let prom = format!(
+                            "# HELP smesh_otlp_grpc_requests_total OTLP gRPC export requests processed\n\
+                             # TYPE smesh_otlp_grpc_requests_total counter\n\
+                             smesh_otlp_grpc_requests_total {}\n\
+                             # HELP smesh_otlp_http_protobuf_requests_total OTLP HTTP protobuf requests processed\n\
+                             # TYPE smesh_otlp_http_protobuf_requests_total counter\n\
+                             smesh_otlp_http_protobuf_requests_total {}\n\
+                             # HELP smesh_otlp_http_json_requests_total OTLP HTTP JSON requests processed\n\
+                             # TYPE smesh_otlp_http_json_requests_total counter\n\
+                             smesh_otlp_http_json_requests_total {}\n\
+                             # HELP smesh_otlp_pii_dropped_total PII attributes dropped before upstream forwarding\n\
+                             # TYPE smesh_otlp_pii_dropped_total counter\n\
+                             smesh_otlp_pii_dropped_total {}\n\
+                             # HELP smesh_otlp_pii_pseudonymized_total Identifiers pseudonymized via keyed BLAKE3\n\
+                             # TYPE smesh_otlp_pii_pseudonymized_total counter\n\
+                             smesh_otlp_pii_pseudonymized_total {}\n\
+                             # HELP smesh_otlp_galois_cohorts_total Cohorts collapsed via BFV Galois rotations\n\
+                             # TYPE smesh_otlp_galois_cohorts_total counter\n\
+                             smesh_otlp_galois_cohorts_total {}\n\
+                             # HELP smesh_otlp_pii_leaked_bytes PII bytes leaked upstream (invariant: 0)\n\
+                             # TYPE smesh_otlp_pii_leaked_bytes gauge\n\
+                             smesh_otlp_pii_leaked_bytes {}\n",
+                            st.grpc_requests,
+                            st.http_protobuf_requests,
+                            st.http_json_requests,
+                            st.pii_attributes_dropped,
+                            st.pii_attributes_pseudonymized,
+                            st.pasta_galois_cohorts_collapsed,
+                            st.pii_bytes_leaked_upstream,
+                        );
+                        write_http1(&mut stream, "200 OK", "text/plain; version=0.0.4; charset=utf-8", prom.as_bytes());
+                    }
                     ("GET", "/v1/firewall/stats") => {
                         let st = eng.lock().unwrap().stats.clone();
                         write_http1(

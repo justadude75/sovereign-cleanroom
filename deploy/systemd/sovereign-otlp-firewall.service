@@ -1,0 +1,23 @@
+[Unit]
+Description=Sovereign Clean Room — Native OTLP gRPC (:4317) & HTTP (:4318) Confidential Firewall
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=sovereign
+Group=sovereign
+EnvironmentFile=-/etc/sovereign-cleanroom/otlp-firewall.env
+ExecStart=/usr/local/bin/sovereign-mesh otlp-firewall --grpc-bind 0.0.0.0:4317 --http-bind 0.0.0.0:4318 --min-cohort 4
+Restart=on-failure
+RestartSec=3
+LimitNOFILE=65536
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+MemoryDenyWriteExecute=yes
+
+[Install]
+WantedBy=multi-user.target
