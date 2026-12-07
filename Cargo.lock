@@ -572,7 +572,7 @@ checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
 
 [[package]]
 name = "mesh-edge"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "anyhow",
  "base64",
@@ -585,7 +585,7 @@ dependencies = [
 
 [[package]]
 name = "mesh-fhe"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "anyhow",
  "blake3",
@@ -599,7 +599,7 @@ dependencies = [
 
 [[package]]
 name = "mesh-proto"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "anyhow",
  "bincode",
@@ -621,7 +621,7 @@ dependencies = [
 
 [[package]]
 name = "mesh-sdk"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "anyhow",
  "mesh-edge",
@@ -633,7 +633,7 @@ dependencies = [
 
 [[package]]
 name = "mesh-service"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "anyhow",
  "base64",
@@ -665,7 +665,7 @@ dependencies = [
 
 [[package]]
 name = "mesh-store"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "anyhow",
  "bincode",
@@ -680,7 +680,7 @@ dependencies = [
 
 [[package]]
 name = "mesh-zk"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "anyhow",
  "bincode",

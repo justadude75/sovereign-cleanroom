@@ -813,9 +813,9 @@
           "value": "workspace"
         }
       ],
-      "purl": "pkg:cargo/mesh-edge@1.1.0",
+      "purl": "pkg:cargo/mesh-edge@1.2.0",
       "type": "library",
-      "version": "1.1.0"
+      "version": "1.2.0"
     },
     {
       "name": "mesh-fhe",
@@ -825,9 +825,9 @@
           "value": "workspace"
         }
       ],
-      "purl": "pkg:cargo/mesh-fhe@1.1.0",
+      "purl": "pkg:cargo/mesh-fhe@1.2.0",
       "type": "library",
-      "version": "1.1.0"
+      "version": "1.2.0"
     },
     {
       "name": "mesh-proto",
@@ -837,9 +837,9 @@
           "value": "workspace"
         }
       ],
-      "purl": "pkg:cargo/mesh-proto@1.1.0",
+      "purl": "pkg:cargo/mesh-proto@1.2.0",
       "type": "library",
-      "version": "1.1.0"
+      "version": "1.2.0"
     },
     {
       "name": "mesh-sdk",
@@ -849,9 +849,9 @@
           "value": "workspace"
         }
       ],
-      "purl": "pkg:cargo/mesh-sdk@1.1.0",
+      "purl": "pkg:cargo/mesh-sdk@1.2.0",
       "type": "library",
-      "version": "1.1.0"
+      "version": "1.2.0"
     },
     {
       "name": "mesh-service",
@@ -861,9 +861,9 @@
           "value": "workspace"
         }
       ],
-      "purl": "pkg:cargo/mesh-service@1.1.0",
+      "purl": "pkg:cargo/mesh-service@1.2.0",
       "type": "library",
-      "version": "1.1.0"
+      "version": "1.2.0"
     },
     {
       "name": "mesh-store",
@@ -873,9 +873,9 @@
           "value": "workspace"
         }
       ],
-      "purl": "pkg:cargo/mesh-store@1.1.0",
+      "purl": "pkg:cargo/mesh-store@1.2.0",
       "type": "library",
-      "version": "1.1.0"
+      "version": "1.2.0"
     },
     {
       "name": "mesh-zk",
@@ -885,9 +885,9 @@
           "value": "workspace"
         }
       ],
-      "purl": "pkg:cargo/mesh-zk@1.1.0",
+      "purl": "pkg:cargo/mesh-zk@1.2.0",
       "type": "library",
-      "version": "1.1.0"
+      "version": "1.2.0"
     },
     {
       "name": "ml-dsa",
@@ -2190,21 +2190,21 @@
       ],
       "name": "sovereign-cleanroom",
       "type": "application",
-      "version": "1.1.0"
+      "version": "1.2.0"
     },
     "properties": [
       {
         "name": "sovereign:cargo_lock_blake3",
-        "value": "3e2ed12475f98d84ab2598752191d2a29a60ab3360042b7cf65a5db0dd7bb853"
+        "value": "4ab03318ac64a19fb5b623d64392eef1e1b4946e1247d8c9025d86738c9dad14"
       },
       {
         "name": "sovereign:post_quantum_primitives",
         "value": "ML-KEM-768,ML-DSA-65,Ascon-AEAD128,BFV-RLWE,Plonky3-FRI-STARK"
       }
     ],
-    "timestamp_unix_ms": 1796630467974
+    "timestamp_unix_ms": 1796631258506
   },
-  "serialNumber": "urn:uuid:sovereign-3e2ed12475f98d84",
+  "serialNumber": "urn:uuid:sovereign-4ab03318ac64a19f",
   "specVersion": "1.5",
   "version": 1
 }

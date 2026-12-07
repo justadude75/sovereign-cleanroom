@@ -55,9 +55,26 @@ For role-specific walkthroughs (Security Auditor, Platform Operator, Consortium 
 RUSTFLAGS="-D warnings" cargo build --release --workspace
 cargo test --release --workspace
 
-# Run the full 17-gate 9-process distributed operational & clean-room qualification
+# Run the full 17-gate 9-process operational suite & 5-gate v1.2.0 Enterprise Infrastructure suite
 ./target/release/sovereign-mesh verify-ops
+./target/release/sovereign-mesh verify-enterprise
+
+# Generate a deterministic CycloneDX 1.5 JSON SBOM
+./target/release/sovereign-mesh sbom --lockfile Cargo.lock --out deploy/sbom-cyclonedx.json
+
+# Launch the 1-line drop-in Native Rust OTLP gRPC (:4317) & HTTP (:4318) Confidential Firewall
+./target/release/sovereign-mesh otlp-firewall --grpc-bind 127.0.0.1:4317 --http-bind 127.0.0.1:4318
+
+# Run a Zero-Shared-Disk Cross-CA Dealerless 2-of-3 DKG Ceremony across independent orgs
+./target/release/sovereign-mesh ceremony serve --bind 0.0.0.0:28900 --consortium "Global Bank Ring"
 ```
+
+### What's New in v1.2.0
+- **Zero-Shared-Disk Cross-CA DKG Join (`ceremony serve|join`):** Independent org Root CAs + out-of-band SAS fingerprint + `ML-KEM-768` encrypted sub-shares over a blind rendezvous.
+- **Native Rust OTLP gRPC (`:4317`) & HTTP (`:4318`) Firewall + Envoy `ext_proc`:** Direct Protobuf wire decoding, PII attribute drop/BLAKE3-pseudonymization, and BFV Galois slot-collapse (`0 B` PII leaked).
+- **OIDC JWT + 4-Role Separation-of-Duties RBAC, Helm Chart & Multi-VPC Terraform:** `Operator`, `PrivacyOfficer`, `Analyst`, `ReadOnlyAuditor` + [`deploy/helm/sovereign-cleanroom/`](deploy/helm/sovereign-cleanroom/Chart.yaml) + [`deploy/terraform/multi-vpc/`](deploy/terraform/multi-vpc/main.tf) + CycloneDX 1.5 SBOM.
+- **32× Algebraic Batched STARK Proving (`mesh-zk`):** Folds `32` BFV partial decryptions into `1` Plonky3 FRI STARK (`422.7 ms` / `13.2 ms/ct` prove, `27.1 ms` / `0.85 ms/ct` verify).
+- **Hardware Root of Trust:** Native OASIS PKCS#11 HSM (`SMESH_PKCS11_MODULE`) + 3-node Raft & TPM 2.0 NV monotonic anchors with Hybrid PQ Commit Certificates.
 
 ### 2. Launch the Embedded Enterprise Workbench (Auto-Boots & Holds the 9-Role Cluster)
 

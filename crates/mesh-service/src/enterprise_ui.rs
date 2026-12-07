@@ -623,6 +623,104 @@ fn handle_ui_conn(stream: TcpStream, cfg: Arc<EnterpriseUiConfig>) {
             let res = handle_live_pasta_collapse(&cfg.cluster_config_path, base);
             write_json(stream, "200 OK", &res);
         }
+        ("POST", "/ui-api/verify-enterprise") => {
+            let res = run_self_cli(&["verify-enterprise".to_string()]);
+            write_json(stream, "200 OK", &res);
+        }
+        ("GET", "/ui-api/sbom") => {
+            let lock = std::path::Path::new("Cargo.lock");
+            match crate::sbom::generate_cyclonedx_sbom(
+                "sovereign-cleanroom",
+                env!("CARGO_PKG_VERSION"),
+                if lock.exists() { Some(lock) } else { None },
+            ) {
+                Ok(doc) => write_json(stream, "200 OK", &doc),
+                Err(e) => write_json(stream, "500 Internal Server Error", &serde_json::json!({ "error": e.to_string() })),
+            }
+        }
+        ("POST", "/ui-api/otlp-firewall-probe") => {
+            let mut pol = crate::otlp_firewall::OtlpFirewallPolicy::default();
+            pol.min_cohort_size = 4;
+            let mut fw = crate::otlp_firewall::OtlpFirewallEngine::new(pol);
+            let pts: Vec<crate::otlp_firewall::OtlpMetricPoint> = (0..4)
+                .map(|i| crate::otlp_firewall::OtlpMetricPoint {
+                    metric_name: "checkout.payment.latency_ms".into(),
+                    value: 110.0 + (i as f64) * 45.0,
+                    attributes: vec![
+                        ("user.email".into(), format!("customer{i}@enterprise.com")),
+                        ("patient.ssn".into(), format!("000-11-220{i}")),
+                        ("session.id".into(), format!("sess-live-{i}")),
+                        ("service.name".into(), "checkout-api".into()),
+                    ],
+                })
+                .collect();
+            let wire = crate::otlp_firewall::encode_otlp_metrics_protobuf(&pts);
+            match crate::otlp_firewall::decode_otlp_metrics_protobuf(&wire)
+                .and_then(|dec| fw.process_points(&dec))
+            {
+                Ok(rep) => write_json(
+                    stream,
+                    "200 OK",
+                    &serde_json::json!({
+                        "ok": true,
+                        "protobuf_wire_bytes": wire.len(),
+                        "report": rep,
+                    }),
+                ),
+                Err(e) => write_json(stream, "500 Internal Server Error", &serde_json::json!({ "error": e.to_string() })),
+            }
+        }
+        ("POST", "/ui-api/rbac-check") => {
+            let v: serde_json::Value = serde_json::from_slice(&body).unwrap_or_default();
+            let role_str = v.get("role").and_then(|x| x.as_str()).unwrap_or("Operator");
+            let action_str = v.get("action").and_then(|x| x.as_str()).unwrap_or("OperateInfrastructure");
+            let action = match action_str {
+                "ExecuteCleanRoomQuery" => crate::rbac::ControlPlaneAction::ExecuteCleanRoomQuery,
+                "ConfigurePrivacyPolicy" => crate::rbac::ControlPlaneAction::ConfigurePrivacyPolicy,
+                "ReadAuditAndHealth" => crate::rbac::ControlPlaneAction::ReadAuditAndHealth,
+                _ => crate::rbac::ControlPlaneAction::OperateInfrastructure,
+            };
+            let mut authz = crate::rbac::OidcRbacAuthorizer::new("https://idp.sovereign.internal", "sovereign-cleanroom");
+            let idp_sk = ed25519_dalek::SigningKey::from_bytes(&[0x42u8; 32]);
+            authz.add_ed25519_jwk("idp-2026", idp_sk.verifying_key().to_bytes());
+            let exp = (mesh_proto::now_unix_ms() / 1000) + 3600;
+            let claims = crate::rbac::OidcClaims {
+                sub: format!("{}@enterprise.internal", role_str.to_ascii_lowercase()),
+                iss: "https://idp.sovereign.internal".into(),
+                aud: "sovereign-cleanroom".into(),
+                exp,
+                nbf: 0,
+                iat: exp - 3600,
+                smesh_role: role_str.into(),
+                tenant_id: Some("consortium-bank-eu".into()),
+            };
+            let jwt = crate::rbac::OidcRbacAuthorizer::issue_ed25519_jwt("idp-2026", &idp_sk, &claims)
+                .unwrap_or_default();
+            match authz.authorize(&format!("Bearer {jwt}"), action) {
+                Ok(principal) => write_json(
+                    stream,
+                    "200 OK",
+                    &serde_json::json!({
+                        "allowed": true,
+                        "http_status": 200,
+                        "principal": principal,
+                        "action": action_str,
+                        "jwt_preview": format!("{}...", &jwt[..jwt.len().min(42)]),
+                    }),
+                ),
+                Err((code, msg)) => write_json(
+                    stream,
+                    if code == 403 { "403 Forbidden" } else { "401 Unauthorized" },
+                    &serde_json::json!({
+                        "allowed": false,
+                        "http_status": code,
+                        "error": msg,
+                        "role": role_str,
+                        "action": action_str,
+                    }),
+                ),
+            }
+        }
         ("POST", "/ui-api/query") => {
             let Ok(v) = serde_json::from_slice::<serde_json::Value>(&body) else {
                 write_json(stream, "400 Bad Request", &serde_json::json!({ "error": "invalid JSON" }));

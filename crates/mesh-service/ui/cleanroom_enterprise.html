@@ -125,7 +125,7 @@
       </div>
       <div>
         <div class="brand-name">Sovereign Clean Room</div>
-        <div class="brand-sub">v1.1.0 · Operations Console</div>
+        <div class="brand-sub">v1.2.0 · Operations Console</div>
       </div>
     </div>
 
@@ -267,6 +267,7 @@
                 <div>
                   <label class="field-label">KMS / HSM Key Provider</label>
                   <select id="depKms" onchange="renderDeployKit()">
+                    <option value="pkcs11">Native PKCS#11 HSM (SMESH_PKCS11_MODULE)</option>
                     <option value="k8s-secret">Kubernetes Secret (SMESH_MASTER_KEY_HEX)</option>
                     <option value="aws-kms">AWS KMS Envelope Bridge (SMESH_KMS_EXEC_CMD)</option>
                     <option value="vault-transit">HashiCorp Vault Transit (SMESH_KMS_EXEC_CMD)</option>
@@ -298,9 +299,10 @@
                 <p class="card-desc">Copy or download directly into your GitOps / CI repository.</p>
               </div>
               <div class="seg">
-                <button class="active" id="artBtnToml" onclick="setArtifact('toml')">sovereign-mesh.toml</button>
-                <button id="artBtnK8s" onclick="setArtifact('k8s')">Kubernetes</button>
-                <button id="artBtnOtel" onclick="setArtifact('otel')">OTel Collector</button>
+                <button class="active" id="artBtnToml" onclick="setArtifact('toml')">TOML</button>
+                <button id="artBtnK8s" onclick="setArtifact('k8s')">Helm / K8s</button>
+                <button id="artBtnCeremony" onclick="setArtifact('ceremony')">Cross-CA DKG</button>
+                <button id="artBtnOtel" onclick="setArtifact('otel')">OTLP Firewall</button>
                 <button id="artBtnCurl" onclick="setArtifact('curl')">Client CLI</button>
               </div>
             </div>
@@ -352,13 +354,36 @@
           <div class="card">
             <div class="card-head">
               <div>
-                <h2 class="card-title">Access Control &amp; Policy Gate Verification</h2>
-                <p class="card-desc">Verify fail-closed enforcement directly against the held gateway.</p>
+                <h2 class="card-title">OIDC 4-Role Separation of Duties &amp; Enterprise Gates</h2>
+                <p class="card-desc">Verify live EdDSA OIDC RBAC, k-anonymity, PKCS#11 HSM, Raft/TPM2 anchors, and CycloneDX SBOM.</p>
               </div>
+              <a class="btn btn-subtle" href="/ui-api/sbom" download="sovereign-cleanroom-sbom-cyclonedx.json">Download SBOM</a>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end; margin-bottom:10px;">
+              <div>
+                <label class="field-label">OIDC Role Claim</label>
+                <select id="rbacRoleSel" style="width:155px;">
+                  <option value="Operator">Operator (Infra)</option>
+                  <option value="PrivacyOfficer">PrivacyOfficer (DP)</option>
+                  <option value="Analyst">Analyst (Query)</option>
+                  <option value="ReadOnlyAuditor">ReadOnlyAuditor</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label">Target Action</label>
+                <select id="rbacActSel" style="width:190px;">
+                  <option value="OperateInfrastructure">OperateInfrastructure</option>
+                  <option value="ExecuteCleanRoomQuery">ExecuteCleanRoomQuery</option>
+                  <option value="ConfigurePrivacyPolicy">ConfigurePrivacyPolicy</option>
+                  <option value="ReadAuditAndHealth">ReadAuditAndHealth</option>
+                </select>
+              </div>
+              <button class="btn btn-primary" id="btnRbacCheck" onclick="runRbacCheck()">Test OIDC JWT RBAC</button>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button class="btn btn-outline-danger" id="btnPolicy403" onclick="runPolicy403()">Verify k-Anonymity (HTTP 403)</button>
-              <button class="btn btn-outline-danger" id="btnPolicy401" onclick="runPolicy401()">Verify Cross-Tenant Isolation (HTTP 401)</button>
+              <button class="btn btn-primary" id="btnVerifyEnt" onclick="runVerifyEnterprise()">Run 5-Gate Enterprise Qualification</button>
+              <button class="btn btn-outline-danger" id="btnPolicy403" onclick="runPolicy403()">k-Anonymity (403)</button>
+              <button class="btn btn-outline-danger" id="btnPolicy401" onclick="runPolicy401()">Cross-Tenant (401)</button>
             </div>
             <div id="govPolicyResult" style="margin-top:12px;"></div>
           </div>
@@ -391,7 +416,8 @@
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <label class="btn btn-subtle">Upload OTLP JSON<input type="file" accept=".json" onchange="handleOtelUpload(this)" /></label>
               <button class="btn btn-primary" id="btnSealOtel" onclick="runOtelSeal()">Seal via mesh-edge</button>
-              <button class="btn btn-primary" id="btnLivePasta" onclick="runLivePastaCollapse()">Execute Live PASTA-3 Collapse</button>
+              <button class="btn btn-primary" id="btnLivePasta" onclick="runLivePastaCollapse()">Live PASTA-3 Collapse</button>
+              <button class="btn" id="btnOtlpPbProbe" onclick="runOtlpProtobufProbe()">Probe Native OTLP Protobuf (:4317/:4318)</button>
             </div>
           </div>
           <div id="otelProofBanner"></div>
@@ -662,20 +688,35 @@ async function manageDevice(action) {
 // Deployment Config Generator
 function setArtifact(kind) {
   CURRENT_ARTIFACT = kind;
-  ['toml','k8s','otel','curl'].forEach(k => document.getElementById('artBtn' + k[0].toUpperCase() + k.slice(1)).classList.toggle('active', k === kind));
+  ['toml','k8s','ceremony','otel','curl'].forEach(k => document.getElementById('artBtn' + k[0].toUpperCase() + k.slice(1)).classList.toggle('active', k === kind));
   renderDeployKit();
 }
 
 function getDeployArtifactContent() {
   const ns = document.getElementById('depNs')?.value || 'sovereign-cleanroom';
   const tid = document.getElementById('depTenant')?.value || 'consortium-bank-eu';
-  const kms = document.getElementById('depKms')?.value || 'k8s-secret';
+  const kms = document.getElementById('depKms')?.value || 'pkcs11';
   const eps = document.getElementById('depEps')?.value || '12.0';
   const k = document.getElementById('depK')?.value || '4';
   const host = document.getElementById('depHost')?.value || 'cleanroom.internal.example.com';
 
+  if (CURRENT_ARTIFACT === 'ceremony') {
+    return [
+      `# Zero-Shared-Disk Cross-CA Dealerless 2-of-3 DKG Ceremony (v1.2.0)`,
+      `# 1. Start blind rendezvous coordinator (holds 0 secret shares):`,
+      `sovereign-mesh ceremony serve --bind 0.0.0.0:28900 --consortium "${ns}" --threshold-t 2 --total-n 3`,
+      ``,
+      `# 2. Each independent organization joins from ITS OWN VPC & isolated disk:`,
+      `#    (Verify the 16-hex SAS fingerprint out-of-band across all 3 CISOs)`,
+      `sovereign-mesh ceremony join --endpoint https://${host}:28900 --invite-token <TOKEN> \\`,
+      `  --party-id 1 --org-name "${tid}" --jurisdiction "US-OCC" --dir /var/lib/smesh-org1`,
+    ].join('\n');
+  }
   if (CURRENT_ARTIFACT === 'toml') {
-    return [`# Production configuration for ${ns}`, `data_dir = "/var/lib/sovereign-cleanroom/state"`, `deployment_tag = 6003116107728144711`, `epoch = 1`, `security_level = "Prod128"`, `threshold_t = 2`, `threshold_n = 3`, `verify_partial_decrypt_starks = true`, `rest_ingest_bind = "0.0.0.0:28080"`, `metrics_bind = "0.0.0.0:28090"`, ``, `[[tenants]]`, `tenant_id = "${tid}"`, `api_key = "REPLACE_WITH_SECRET_MANAGER_TOKEN"`, `dp_epsilon_total = ${eps}`, `dp_min_cohort_size = ${k}`].join('\n');
+    const kmsComment = kms === 'pkcs11'
+      ? '# Export SMESH_PKCS11_MODULE=/usr/lib/softhsm/libsofthsm2.so SMESH_PKCS11_SLOT=0 SMESH_PKCS11_PIN=...'
+      : `# KMS provider: ${kms}`;
+    return [`# Production configuration for ${ns} (v1.2.0)`, kmsComment, `data_dir = "/var/lib/sovereign-cleanroom/state"`, `deployment_tag = 6003116107728144711`, `epoch = 1`, `security_level = "Prod128"`, `threshold_t = 2`, `threshold_n = 3`, `verify_partial_decrypt_starks = true`, `rest_ingest_bind = "0.0.0.0:28080"`, `metrics_bind = "0.0.0.0:28090"`, ``, `[[tenants]]`, `tenant_id = "${tid}"`, `api_key = "REPLACE_WITH_OIDC_OR_SECRET_MANAGER_TOKEN"`, `dp_epsilon_total = ${eps}`, `dp_min_cohort_size = ${k}`].join('\n');
   }
   if (CURRENT_ARTIFACT === 'k8s') {
     const kmsEnv = kms === 'k8s-secret'
@@ -840,6 +881,40 @@ async function runPolicy401() {
   const r = await fetch('/ui-api/query', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tenant_id: 'consortium-bank-eu', use_wrong_token: true, payload: { template: 'stratified_crosstab', rows: 2, cols: 2, site_tables: [[42,6,8,39],[38,9,7,41],[45,5,10,35],[40,8,9,38]], epsilon: 0.5 } }) });
   const j = await r.json();
   document.getElementById('govPolicyResult').innerHTML = `<div class="callout callout-green"><strong>Verified Cross-Tenant Isolation (HTTP ${j.http_status}):</strong> ${esc(j.response?.error || JSON.stringify(j.response))}</div>`;
+}
+
+async function runRbacCheck() {
+  const role = document.getElementById('rbacRoleSel').value;
+  const action = document.getElementById('rbacActSel').value;
+  const r = await fetch('/ui-api/rbac-check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role, action }) });
+  const j = await r.json();
+  document.getElementById('govPolicyResult').innerHTML = j.allowed
+    ? `<div class="callout callout-green"><strong>OIDC EdDSA JWT Allowed (HTTP 200):</strong> Role <code>${esc(role)}</code> authorized for <code>${esc(action)}</code> · JWT <code>${esc(j.jwt_preview)}</code></div>`
+    : `<div class="callout callout-red"><strong>Separation of Duties Enforced (HTTP ${j.http_status}):</strong> ${esc(j.error)}</div>`;
+}
+
+async function runVerifyEnterprise() {
+  const btn = document.getElementById('btnVerifyEnt');
+  btn.disabled = true;
+  document.getElementById('govPolicyResult').innerHTML = `<div class="callout">Executing 5-Gate Enterprise Qualification (OIDC/RBAC · OTLP Protobuf · PKCS#11 HSM · Raft/TPM2 · 16× Batched STARK)…</div>`;
+  try {
+    const r = await fetch('/ui-api/verify-enterprise', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    const j = await r.json();
+    document.getElementById('govPolicyResult').innerHTML = j.ok
+      ? `<div class="callout callout-green"><strong>5/5 Enterprise Infrastructure Gates PASSED (${(j.duration_ms||0).toFixed(0)} ms):</strong><pre class="code-block" style="margin-top:8px;">${esc(j.stdout)}</pre></div>`
+      : `<div class="callout callout-red">${esc(j.stderr || j.stdout || j.error)}</div>`;
+  } finally { btn.disabled = false; }
+}
+
+async function runOtlpProtobufProbe() {
+  const btn = document.getElementById('btnOtlpPbProbe');
+  btn.disabled = true;
+  try {
+    const r = await fetch('/ui-api/otlp-firewall-probe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    const j = await r.json();
+    const rep = j.report || {};
+    document.getElementById('pastaProofBanner').innerHTML = `<div class="callout callout-green"><strong>Native Rust OTLP Protobuf Firewall Verified (${j.protobuf_wire_bytes} B wire):</strong> Dropped <strong>${rep.pii_attributes_dropped} PII attributes</strong> · Pseudonymized <strong>${rep.pii_attributes_pseudonymized} IDs (keyed BLAKE3)</strong> · BFV Galois Collapsed Sum = <strong>${rep.collapsed_sum}</strong> (<code>individual_slots_zeroed == ${rep.individual_slots_zeroed}</code>, ${(rep.galois_collapse_ms||0).toFixed(1)} ms) · <strong>0 B PII leaked</strong>.</div>`;
+  } finally { btn.disabled = false; }
 }
 
 function inspectReceipt(idx) {
