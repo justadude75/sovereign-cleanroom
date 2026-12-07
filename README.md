@@ -5,11 +5,13 @@
 **Post-Quantum Zero-Plaintext Consortium Data Bus & Confidential Envoy / OTel Firewall — powered by dealerless 2-of-3 RLWE FHE, Plonky3 FRI STARKs, 4-round PASTA-3 transciphering, and fail-closed Differential Privacy.**
 
 [![CI](https://github.com/justadude75/sovereign-cleanroom/actions/workflows/ci.yml/badge.svg)](https://github.com/justadude75/sovereign-cleanroom/actions/workflows/ci.yml)
+[![Independent Audit Witness](https://github.com/justadude75/sovereign-audit-toolkit/actions/workflows/ci.yml/badge.svg?label=independent%20audit%20witness)](https://github.com/justadude75/sovereign-audit-toolkit)
+[![Try to Forge Sandbox](https://img.shields.io/badge/try%20to%20forge-Live%20Audit%20Sandbox-1d4ed8.svg)](https://justadude75.github.io/sovereign-audit-toolkit/)
 [![License: BSL 1.1](https://img.shields.io/badge/core%20license-BSL%201.1%20(Apache--2.0%20in%202030)-2563eb.svg)](LICENSE)
 [![Edge SDK: MIT OR Apache-2.0](https://img.shields.io/badge/edge%20sdk-MIT%20OR%20Apache--2.0-059669.svg)](LICENSE-MIT)
 [![Rust](https://img.shields.io/badge/rust-edition%202024-111827.svg)](Cargo.toml)
 
-[Product Explainer](docs/PRODUCT_EXPLAINER.md) · [Wiki Knowledge Base](wiki/Home.md) · [Onboarding Guide](docs/ONBOARDING.md) · [Operator Runbook](docs/OPERATOR_RUNBOOK.md) · [Reporting & Audit](docs/REPORTING_AND_AUDIT_GUIDE.md) · [OTel Firewall](docs/OTEL_FIREWALL_GUIDE.md) · [Architecture](docs/ARCHITECTURE.md) · [Threat Model](docs/THREAT_MODEL.md) · [Licensing](COMMERCIAL_LICENSING.md)
+[Product Explainer](docs/PRODUCT_EXPLAINER.md) · [Regulator Walkthrough](docs/REGULATORY_APPROVAL_WALKTHROUGH.md) · [External Audit Toolkit](https://github.com/justadude75/sovereign-audit-toolkit) · [Wiki Knowledge Base](wiki/Home.md) · [Onboarding Guide](docs/ONBOARDING.md) · [Operator Runbook](docs/OPERATOR_RUNBOOK.md) · [Reporting & Audit](docs/REPORTING_AND_AUDIT_GUIDE.md) · [OTel Firewall](docs/OTEL_FIREWALL_GUIDE.md) · [Architecture](docs/ARCHITECTURE.md) · [Threat Model](docs/THREAT_MODEL.md) · [Licensing](COMMERCIAL_LICENSING.md)
 
 </div>
 
